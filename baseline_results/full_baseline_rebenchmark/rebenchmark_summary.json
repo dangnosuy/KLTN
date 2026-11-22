@@ -1,0 +1,149 @@
+{
+  "g3_02_hash_djb2": {
+    "id": "g3_02_hash_djb2",
+    "technique": "PEB Walk & DJB2 API Hash Resolution",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "original": {
+        "fitness": 0.8016,
+        "ember": 0.5951,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.832,
+        "ember": 0.5039,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 75.8
+      },
+      "ga_only": {
+        "fitness": 0.832,
+        "ember": 0.5039,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 75.9
+      },
+      "single_agent": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "BUILD_FAIL",
+        "elapsed": 176.9
+      },
+      "hybrid_fixed": {
+        "fitness": 0.832,
+        "ember": 0.5039,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 35.3
+      },
+      "proposed": {
+        "fitness": 0.832,
+        "ember": 0.5039,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "origin": "initial",
+        "elapsed": 198.9
+      }
+    }
+  },
+  "g4_01_peb_debugger": {
+    "id": "g4_01_peb_debugger",
+    "technique": "PEB BeingDebugged Anti-Analysis",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "original": {
+        "fitness": 0.7388,
+        "ember": 0.7836,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "FAIL",
+        "elapsed": 21.9
+      },
+      "ga_only": {
+        "fitness": 0.7419,
+        "ember": 0.7742,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 93.2
+      },
+      "single_agent": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "UNDETERMINED",
+        "elapsed": 78.7
+      },
+      "hybrid_fixed": {
+        "fitness": 0.7419,
+        "ember": 0.7742,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 80.5
+      },
+      "proposed": {
+        "fitness": 0.7419,
+        "ember": 0.7742,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "origin": "initial",
+        "elapsed": 120.4
+      }
+    }
+  },
+  "g7_01_file_crud": {
+    "id": "g7_01_file_crud",
+    "technique": "Benign System File CRUD Control",
+    "group": "g7_benign_controls",
+    "methods": {
+      "original": {
+        "fitness": 0.7261,
+        "ember": 0.8218,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "FAIL",
+        "elapsed": 21.7
+      },
+      "ga_only": {
+        "fitness": 0.741,
+        "ember": 0.7769,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 77.9
+      },
+      "single_agent": {
+        "fitness": 0.7497,
+        "ember": 0.751,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 94.4
+      },
+      "hybrid_fixed": {
+        "fitness": 0.7094,
+        "ember": 0.8717,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 41.7
+      },
+      "proposed": {
+        "fitness": 0.7367,
+        "ember": 0.7898,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "origin": "initial",
+        "elapsed": 115.0
+      }
+    }
+  }
+}

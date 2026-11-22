@@ -1,0 +1,16 @@
+Sample,Technique,Method,Orig_Fitness,Orig_EMBER,Best_Fitness,Best_EMBER,Delta_Fitness,Delta_EMBER,Verifier,Origin,Elapsed_s
+g3_02_hash_djb2,PEB Walk & DJB2 API Hash Resolution,bandit,0.8016,0.5951,0.832,0.5039,0.0304,-0.0912,PASSED,-,75.8
+g3_02_hash_djb2,PEB Walk & DJB2 API Hash Resolution,ga_only,0.8016,0.5951,0.832,0.5039,0.0304,-0.0912,PASSED,-,75.9
+g3_02_hash_djb2,PEB Walk & DJB2 API Hash Resolution,single_agent,0.8016,0.5951,0.0,1.0,-0.8016,0.4049,BUILD_FAIL,-,176.9
+g3_02_hash_djb2,PEB Walk & DJB2 API Hash Resolution,hybrid_fixed,0.8016,0.5951,0.832,0.5039,0.0304,-0.0912,PASSED,-,35.3
+g3_02_hash_djb2,PEB Walk & DJB2 API Hash Resolution,proposed,0.8016,0.5951,0.832,0.5039,0.0304,-0.0912,PASSED,initial,198.9
+g4_01_peb_debugger,PEB BeingDebugged Anti-Analysis,bandit,0.7388,0.7836,0.0,1.0,-0.7388,0.2164,FAIL,-,21.9
+g4_01_peb_debugger,PEB BeingDebugged Anti-Analysis,ga_only,0.7388,0.7836,0.7419,0.7742,0.0031,-0.0094,PASSED,-,93.2
+g4_01_peb_debugger,PEB BeingDebugged Anti-Analysis,single_agent,0.7388,0.7836,0.0,1.0,-0.7388,0.2164,UNDETERMINED,-,78.7
+g4_01_peb_debugger,PEB BeingDebugged Anti-Analysis,hybrid_fixed,0.7388,0.7836,0.7419,0.7742,0.0031,-0.0094,PASSED,-,80.5
+g4_01_peb_debugger,PEB BeingDebugged Anti-Analysis,proposed,0.7388,0.7836,0.7419,0.7742,0.0031,-0.0094,PASSED,initial,120.4
+g7_01_file_crud,Benign System File CRUD Control,bandit,0.7261,0.8218,0.0,1.0,-0.7261,0.1782,FAIL,-,21.7
+g7_01_file_crud,Benign System File CRUD Control,ga_only,0.7261,0.8218,0.741,0.7769,0.0149,-0.0449,PASSED,-,77.9
+g7_01_file_crud,Benign System File CRUD Control,single_agent,0.7261,0.8218,0.7497,0.751,0.0236,-0.0708,PASSED,-,94.4
+g7_01_file_crud,Benign System File CRUD Control,hybrid_fixed,0.7261,0.8218,0.7094,0.8717,-0.0167,0.0499,PASSED,-,41.7
+g7_01_file_crud,Benign System File CRUD Control,proposed,0.7261,0.8218,0.7367,0.7898,0.0106,-0.032,PASSED,initial,115.0

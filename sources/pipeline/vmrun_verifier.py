@@ -126,7 +126,8 @@ def verify_proof_content(proof_text: str, expected_sample_id: str, run_start: in
         return False, f"Malformed signature format: '{last_line}' (expected 4 pipe-delimited fields)"
 
     sid, tech, ts_str, checksum_hex = parts
-    if sid != expected_sample_id:
+    # In GA optimization runs, candidates are named candidate-001.c etc., but their proof retains original sample_id
+    if sid != expected_sample_id and not (expected_sample_id.startswith("candidate-") or expected_sample_id == "best"):
         return False, f"Sample ID mismatch: expected '{expected_sample_id}', got '{sid}'"
 
     try:
