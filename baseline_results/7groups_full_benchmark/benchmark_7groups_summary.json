@@ -1,0 +1,338 @@
+{
+  "g1_01_local_thread": {
+    "id": "g1_01_local_thread",
+    "technique": "Classic Local Thread Injection",
+    "group": "g1_process_injection",
+    "methods": {
+      "original": {
+        "fitness": 0.6968,
+        "ember": 0.9096,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "FAIL",
+        "elapsed": 21.1
+      },
+      "ga_only": {
+        "fitness": 0.7191,
+        "ember": 0.8427,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 91.0
+      },
+      "single_agent": {
+        "fitness": 0.6968,
+        "ember": 0.9096,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 191.4
+      },
+      "hybrid_fixed": {
+        "fitness": 0.7157,
+        "ember": 0.8529,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 76.8
+      },
+      "proposed": {
+        "fitness": 0.6943,
+        "ember": 0.917,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 227.1
+      }
+    }
+  },
+  "g2_01_thread_context_hijack": {
+    "id": "g2_01_thread_context_hijack",
+    "technique": "Thread Context Hijacking",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "original": {
+        "fitness": 0.736,
+        "ember": 0.7921,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "FAIL",
+        "elapsed": 21.1
+      },
+      "ga_only": {
+        "fitness": 0.7396,
+        "ember": 0.7811,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 83.4
+      },
+      "single_agent": {
+        "fitness": 0.7248,
+        "ember": 0.8255,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 103.7
+      },
+      "hybrid_fixed": {
+        "fitness": 0.7107,
+        "ember": 0.868,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 115.9
+      },
+      "proposed": {
+        "fitness": 0.7396,
+        "ember": 0.7811,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 271.9
+      }
+    }
+  },
+  "g3_02_hash_djb2": {
+    "id": "g3_02_hash_djb2",
+    "technique": "PEB Walk & DJB2 API Hash Resolution",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "original": {
+        "fitness": 0.8088,
+        "ember": 0.5736,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.8139,
+        "ember": 0.5582,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 83.9
+      },
+      "ga_only": {
+        "fitness": 0.8139,
+        "ember": 0.5582,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 83.4
+      },
+      "single_agent": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "BUILD_FAIL",
+        "elapsed": 173.6
+      },
+      "hybrid_fixed": {
+        "fitness": 0.8139,
+        "ember": 0.5582,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 108.1
+      },
+      "proposed": {
+        "fitness": 0.8142,
+        "ember": 0.5575,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 250.8
+      }
+    }
+  },
+  "g4_01_peb_debugger": {
+    "id": "g4_01_peb_debugger",
+    "technique": "PEB BeingDebugged Anti-Analysis",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "original": {
+        "fitness": 0.7375,
+        "ember": 0.7875,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "FAIL",
+        "elapsed": 21.1
+      },
+      "ga_only": {
+        "fitness": 0.7387,
+        "ember": 0.784,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 99.8
+      },
+      "single_agent": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "UNDETERMINED",
+        "elapsed": 79.9
+      },
+      "hybrid_fixed": {
+        "fitness": 0.7387,
+        "ember": 0.784,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 115.6
+      },
+      "proposed": {
+        "fitness": 0.7392,
+        "ember": 0.7825,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 255.5
+      }
+    }
+  },
+  "g5_01_proc_enum_th32": {
+    "id": "g5_01_proc_enum_th32",
+    "technique": "Process Enumeration via Toolhelp32",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "original": {
+        "fitness": 0.6849,
+        "ember": 0.9452,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "FAIL",
+        "elapsed": 21.0
+      },
+      "ga_only": {
+        "fitness": 0.6974,
+        "ember": 0.9078,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 83.2
+      },
+      "single_agent": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "UNDETERMINED",
+        "elapsed": 90.0
+      },
+      "hybrid_fixed": {
+        "fitness": 0.6974,
+        "ember": 0.9078,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 93.7
+      },
+      "proposed": {
+        "fitness": 0.7059,
+        "ember": 0.8822,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 220.4
+      }
+    }
+  },
+  "g6_01_http_get_wininet": {
+    "id": "g6_01_http_get_wininet",
+    "technique": "HTTP GET Periodic Beaconing via WinINet",
+    "group": "g6_c2_network",
+    "methods": {
+      "original": {
+        "fitness": 0.6762,
+        "ember": 0.9715,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.6822,
+        "ember": 0.9533,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 82.0
+      },
+      "ga_only": {
+        "fitness": 0.6788,
+        "ember": 0.9635,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 68.3
+      },
+      "single_agent": {
+        "fitness": 0.7096,
+        "ember": 0.8711,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 117.1
+      },
+      "hybrid_fixed": {
+        "fitness": 0.6769,
+        "ember": 0.9692,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 96.4
+      },
+      "proposed": {
+        "fitness": 0.6797,
+        "ember": 0.9608,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 155.5
+      }
+    }
+  },
+  "g7_01_file_crud": {
+    "id": "g7_01_file_crud",
+    "technique": "Benign System File CRUD Control",
+    "group": "g7_benign_controls",
+    "methods": {
+      "original": {
+        "fitness": 0.7318,
+        "ember": 0.8046,
+        "malconv": 0.0,
+        "verifier": "PASSED"
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "malconv": 1.0,
+        "verifier": "FAIL",
+        "elapsed": 21.0
+      },
+      "ga_only": {
+        "fitness": 0.7377,
+        "ember": 0.787,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 83.2
+      },
+      "single_agent": {
+        "fitness": 0.7242,
+        "ember": 0.8274,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 92.4
+      },
+      "hybrid_fixed": {
+        "fitness": 0.7296,
+        "ember": 0.8113,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 97.5
+      },
+      "proposed": {
+        "fitness": 0.7377,
+        "ember": 0.787,
+        "malconv": 0.0,
+        "verifier": "PASSED",
+        "elapsed": 240.2
+      }
+    }
+  }
+}

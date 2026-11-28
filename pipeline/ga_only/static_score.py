@@ -43,6 +43,19 @@ def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64
         if source.parent.is_dir():
             inc_args.extend(["-I", str(source.parent)])
 
+        # Auto-detect necessary Windows libraries for linking
+        libs = ["-lkernel32"]
+        content = source.read_text(encoding="utf-8", errors="ignore")
+        if any(k in content for k in ("InternetOpen", "wininet.h")): libs.append("-lwininet")
+        if any(k in content for k in ("WinHttpOpen", "winhttp.h")): libs.append("-lwinhttp")
+        if any(k in content for k in ("WSAStartup", "socket(", "winsock2.h")): libs.append("-lws2_32")
+        if any(k in content for k in ("GetAdaptersInfo", "iphlpapi.h")): libs.append("-liphlpapi")
+        if any(k in content for k in ("EnumProcesses", "psapi.h")): libs.append("-lpsapi")
+        if any(k in content for k in ("NetUserEnum", "NetLocalGroup", "lm.h")): libs.append("-lnetapi32")
+        if any(k in content for k in ("CryptAcquireContext", "RegOpenKey", "advapi32")): libs.append("-ladvapi32")
+        if any(k in content for k in ("CoCreateInstance", "CLSID")): libs.extend(["-lole32", "-loleaut32"])
+        if "ShellExecute" in content: libs.append("-lshell32")
+
         built = subprocess.run(
             [
                 resolved_compiler,
@@ -53,6 +66,7 @@ def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64
                 "-Wl,--strip-all",
                 "-Wl,--no-insert-timestamp",
                 str(source),
+                *libs,
                 "-o",
                 str(executable),
             ],

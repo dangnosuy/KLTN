@@ -71,8 +71,9 @@ static uint32_t inline_crc32(const char *data, int len) {
     return crc ^ 0xFFFFFFFF;
 }
 
+// Hex-format a uint32 (lowercase to match standard %08x)
 static void u32_to_hex(uint32_t v, char out[9]) {
-    const char *hex = "0123456789ABCDEF";
+    const char *hex = "0123456789abcdef";
     for (int i = 7; i >= 0; i--) { out[i] = hex[v & 0xF]; v >>= 4; }
     out[8] = '\0';
 }
@@ -145,23 +146,31 @@ static PVOID resolve_export_by_hash(PVOID base, uint32_t target_hash) {
 static void write_proof_via_resolved(const RESOLVED_APIS *api,
                                       const char *sample_id,
                                       const char *technique) {
+    // Get current time via resolved API (converted to UNIX epoch)
     FILETIME ft = {0};
     if (api->pGetSystemTimeAsFileTime) api->pGetSystemTimeAsFileTime(&ft);
-    uint64_t ts = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
-    char ts_str[24]; char *ts_p = u64_to_dec(ts, ts_str, sizeof(ts_str));
+    uint64_t wt = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+    uint64_t unix_ts = (wt - 116444736000000000ULL) / 10000000ULL;
 
-    char pre[256];
-    char *p = pre;
-    p = append_str(p, sample_id); *p++ = '|';
-    p = append_str(p, technique); *p++ = '|';
-    p = append_str(p, ts_p); *p = '\0';
+    // Build decimal string for timestamp
+    char ts_str[24]; char *ts_p = u64_to_dec(unix_ts, ts_str, sizeof(ts_str));
 
-    uint32_t csum = inline_crc32(pre, manual_strlen(pre));
+    // Build "SAMPLE_ID|TIMESTAMP" for checksum input (strictly matches C1 specification)
+    char chk_input[256];
+    char *cp = chk_input;
+    cp = append_str(cp, sample_id); *cp++ = '|';
+    cp = append_str(cp, ts_p); *cp = '\0';
+    int chk_len = manual_strlen(chk_input);
+
+    uint32_t csum = inline_crc32(chk_input, chk_len);
     char hex_csum[9]; u32_to_hex(csum, hex_csum);
 
+    // Build full proof line: SAMPLE_ID|TECHNIQUE|TIMESTAMP|CHECKSUM\n
     char buf[512]; char *bp = buf;
-    bp = append_str(bp, pre); *bp++ = '|';
-    bp = append_str(bp, hex_csum); *bp++ = '\n'; *bp = '\0';
+    bp = append_str(bp, sample_id); *bp++ = '|';
+    bp = append_str(bp, technique); *bp++ = '|';
+    bp = append_str(bp, ts_p);      *bp++ = '|';
+    bp = append_str(bp, hex_csum);  *bp++ = '\n'; *bp = '\0';
 
     HANDLE hF = api->pCreateFileA(
         "C:\\C1_Sandbox\\c1_proof.txt",
