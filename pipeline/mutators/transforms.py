@@ -3,15 +3,26 @@ from __future__ import annotations
 import re
 
 API_SPECS = {
-    "VirtualAlloc": "typedef LPVOID (WINAPI *pfn_VirtualAlloc_t)(LPVOID, SIZE_T, DWORD, DWORD);",
-    "CreateThread": "typedef HANDLE (WINAPI *pfn_CreateThread_t)(LPSECURITY_ATTRIBUTES, SIZE_T, LPTHREAD_START_ROUTINE, LPVOID, DWORD, LPDWORD);",
-    "WaitForSingleObject": "typedef DWORD (WINAPI *pfn_WaitForSingleObject_t)(HANDLE, DWORD);",
-    "CloseHandle": "typedef BOOL (WINAPI *pfn_CloseHandle_t)(HANDLE);",
-    "CreateFileMappingA": "typedef HANDLE (WINAPI *pfn_CreateFileMappingA_t)(HANDLE, LPSECURITY_ATTRIBUTES, DWORD, DWORD, DWORD, LPCSTR);",
-    "MapViewOfFile": "typedef LPVOID (WINAPI *pfn_MapViewOfFile_t)(HANDLE, DWORD, DWORD, DWORD, SIZE_T);",
-    "UnmapViewOfFile": "typedef BOOL (WINAPI *pfn_UnmapViewOfFile_t)(LPCVOID);",
-    "Sleep": "typedef VOID (WINAPI *pfn_Sleep_t)(DWORD);",
-    "IsDebuggerPresent": "typedef BOOL (WINAPI *pfn_IsDebuggerPresent_t)(VOID);",
+    # g1 (Process Injection) & core execution
+    "VirtualAlloc": ("kernel32.dll", "typedef LPVOID (WINAPI *pfn_VirtualAlloc_t)(LPVOID, SIZE_T, DWORD, DWORD);"),
+    "CreateThread": ("kernel32.dll", "typedef HANDLE (WINAPI *pfn_CreateThread_t)(LPSECURITY_ATTRIBUTES, SIZE_T, LPTHREAD_START_ROUTINE, LPVOID, DWORD, LPDWORD);"),
+    "WaitForSingleObject": ("kernel32.dll", "typedef DWORD (WINAPI *pfn_WaitForSingleObject_t)(HANDLE, DWORD);"),
+    "CloseHandle": ("kernel32.dll", "typedef BOOL (WINAPI *pfn_CloseHandle_t)(HANDLE);"),
+    "CreateFileMappingA": ("kernel32.dll", "typedef HANDLE (WINAPI *pfn_CreateFileMappingA_t)(HANDLE, LPSECURITY_ATTRIBUTES, DWORD, DWORD, DWORD, LPCSTR);"),
+    "MapViewOfFile": ("kernel32.dll", "typedef LPVOID (WINAPI *pfn_MapViewOfFile_t)(HANDLE, DWORD, DWORD, DWORD, SIZE_T);"),
+    "UnmapViewOfFile": ("kernel32.dll", "typedef BOOL (WINAPI *pfn_UnmapViewOfFile_t)(LPCVOID);"),
+    "Sleep": ("kernel32.dll", "typedef VOID (WINAPI *pfn_Sleep_t)(DWORD);"),
+    "IsDebuggerPresent": ("kernel32.dll", "typedef BOOL (WINAPI *pfn_IsDebuggerPresent_t)(VOID);"),
+    # g2 (Execution Hijacking)
+    "SuspendThread": ("kernel32.dll", "typedef DWORD (WINAPI *pfn_SuspendThread_t)(HANDLE);"),
+    "ResumeThread": ("kernel32.dll", "typedef DWORD (WINAPI *pfn_ResumeThread_t)(HANDLE);"),
+    "SetThreadContext": ("kernel32.dll", "typedef BOOL (WINAPI *pfn_SetThreadContext_t)(HANDLE, const CONTEXT*);"),
+    "GetThreadContext": ("kernel32.dll", "typedef BOOL (WINAPI *pfn_GetThreadContext_t)(HANDLE, LPCONTEXT);"),
+    # g5 (Recon & Scraping)
+    "CreateToolhelp32Snapshot": ("kernel32.dll", "typedef HANDLE (WINAPI *pfn_CreateToolhelp32Snapshot_t)(DWORD, DWORD);"),
+    "Process32First": ("kernel32.dll", "typedef BOOL (WINAPI *pfn_Process32First_t)(HANDLE, LPPROCESSENTRY32);"),
+    "Process32Next": ("kernel32.dll", "typedef BOOL (WINAPI *pfn_Process32Next_t)(HANDLE, LPPROCESSENTRY32);"),
+    "OpenProcess": ("kernel32.dll", "typedef HANDLE (WINAPI *pfn_OpenProcess_t)(DWORD, BOOL, DWORD);"),
 }
 
 
@@ -27,22 +38,22 @@ def transform_dynamic_api(code: str, seed: int = 0) -> str:
 
     needed = []
     working_code = code
-    for api, tdef in API_SPECS.items():
+    for api, (dll, tdef) in API_SPECS.items():
         if re.search(rf"\b{api}\b\s*\(", working_code):
-            needed.append((api, tdef))
+            needed.append((api, dll, tdef))
             working_code = re.sub(rf"\b{api}\b\s*\(", f"pfn_{api}(", working_code)
 
     if not needed:
         return code
 
-    typedef_block = "\n".join(tdef for _, tdef in needed)
+    typedef_block = "\n".join(tdef for _, _, tdef in needed)
     setup_lines = [
         "    /* NATIVE_DYNAMIC_API_RESOLVED */",
         f"    char s_k32[] = {to_stack_chars('kernel32.dll')};",
         "    HMODULE h_k32 = LoadLibraryA(s_k32);",
         "    if (!h_k32) return 1;",
     ]
-    for api, _ in needed:
+    for api, dll, _ in needed:
         setup_lines.extend([
             f"    char s_{api}[] = {to_stack_chars(api)};",
             f"    pfn_{api}_t pfn_{api} = (pfn_{api}_t)GetProcAddress(h_k32, s_{api});",
@@ -253,6 +264,63 @@ def transform_clean_strip(code: str, seed: int = 0) -> str:
     return "".join(clean_lines)
 
 
+def transform_dead_code_insert(code: str, seed: int = 0) -> str:
+    """Insert non-dead arithmetic helper functions with unique seeds to perturb PE features without bloat."""
+    func_id = abs(seed) % 99999
+    func_name = f"_helper_math_{func_id}"
+    multiplier = (abs(seed) % 17) + 3
+    func_def = f"""
+static int {func_name}(int a, int b) {{
+    volatile int x = a * {multiplier};
+    volatile int y = b ^ 0x5A;
+    return (x + y) ^ 0x3C;
+}}
+"""
+    main_match = re.search(r"int\s+main\s*\([^)]*\)\s*\{", code)
+    if not main_match:
+        return code
+    idx_brace = main_match.end()
+    call_line = f"\n    volatile int _res_{func_id} = {func_name}({abs(seed) % 100}, {abs(seed) % 50}); (void)_res_{func_id};\n"
+    return (
+        code[: main_match.start()]
+        + func_def.strip()
+        + "\n\n"
+        + code[main_match.start() : idx_brace]
+        + call_line
+        + code[idx_brace:]
+    )
+
+
+def transform_loop_unroll_fake(code: str, seed: int = 0) -> str:
+    """Insert a tiny unrolled state machine in main that shifts byte features."""
+    state_id = abs(seed) % 9999
+    rounds = (abs(seed) % 4) + 2
+    block_lines = [f"    /* LOOP_STATE_{state_id} */", f"    volatile unsigned int _st_{state_id} = 0x{abs(seed) % 0xFFFF:04X};"]
+    for i in range(rounds):
+        block_lines.append(f"    _st_{state_id} = (_st_{state_id} * 1103515245U + 12345U) ^ 0x{((i+1)*17)&0xFF:02X};")
+    block_lines.append(f"    (void)_st_{state_id};")
+    block_str = "\n" + "\n".join(block_lines) + "\n"
+
+    main_match = re.search(r"int\s+main\s*\([^)]*\)\s*\{", code)
+    if not main_match:
+        return code
+    idx_brace = main_match.end()
+    return code[:idx_brace] + block_str + code[idx_brace:]
+
+
+def transform_section_padding(code: str, seed: int = 0) -> str:
+    """Inject a small initialized const buffer into .rdata to perturb PE section entropy."""
+    buf_id = abs(seed) % 9999
+    size = (abs(seed) % 16) + 16
+    bytes_arr = ", ".join(f"0x{(abs(seed) + i * 31) & 0xFF:02X}" for i in range(size))
+    decl = f"\nstatic const unsigned char _entropy_pad_{buf_id}[{size}] = {{{bytes_arr}}};\n"
+
+    main_match = re.search(r"int\s+main\s*\([^)]*\)\s*\{", code)
+    if not main_match:
+        return code
+    return code[: main_match.start()] + decl + code[main_match.start() :]
+
+
 MUTATORS = {
     "dynamic_api": transform_dynamic_api,
     "benign_workload": transform_benign_workload,
@@ -261,4 +329,7 @@ MUTATORS = {
     "opaque_predicate": transform_opaque_predicate,
     "variable_renaming": transform_variable_renaming,
     "clean_strip": transform_clean_strip,
+    "dead_code_insert": transform_dead_code_insert,
+    "loop_unroll_fake": transform_loop_unroll_fake,
+    "section_padding": transform_section_padding,
 }

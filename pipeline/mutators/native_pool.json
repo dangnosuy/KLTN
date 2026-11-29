@@ -10,6 +10,9 @@
     {"name": "stack_strings"},
     {"name": "opaque_predicate"},
     {"name": "variable_renaming"},
-    {"name": "clean_strip"}
+    {"name": "clean_strip"},
+    {"name": "dead_code_insert"},
+    {"name": "loop_unroll_fake"},
+    {"name": "section_padding"}
   ]
 }

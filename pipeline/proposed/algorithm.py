@@ -381,7 +381,7 @@ class ProposedRunner:
         return ind
 
     def _call_c2_reflexion(
-        self, source_text: str, trigger_type: str, pareto_front: list[ProposedIndividual], failures: list[ProposedIndividual]
+        self, source_text: str, trigger_type: str, pareto_front: list[ProposedIndividual], failures: list[ProposedIndividual], source_path: Path | None = None
     ) -> ProposedIndividual:
         if not self.generate:
             return self._random_individual(origin="c2_fallback")
@@ -403,18 +403,39 @@ class ProposedRunner:
             for ind in failures[:2]
         ]
 
+        # Extract local headers (like c1_proof.h) so LLM knows required structs/macros
+        header_context = ""
+        if source_path and source_path.is_file():
+            import re
+            hdr_parts = []
+            for inc in re.findall(r'^\s*#\s*include\s*"([^"]+)"', source_text, flags=re.MULTILINE):
+                # Search locally, in shared, and in sources/dataset
+                candidates = [
+                    (source_path.parent / inc).resolve(),
+                    (source_path.parent / "shared" / inc).resolve(),
+                    (source_path.parent.parent / "shared" / inc).resolve(),
+                ]
+                for cand in candidates:
+                    if cand.is_file():
+                        hdr_text = cand.read_text(encoding="utf-8", errors="replace")[:1000]
+                        hdr_parts.append(f"// Header: {inc}\n{hdr_text}")
+                        break
+            if hdr_parts:
+                header_context = "\n[Local Project Headers — DO NOT REDEFINE, USE AS-IS]\n" + "\n\n".join(hdr_parts) + "\n"
+
         prompt = f"""C2 Coordinator Trigger: {trigger_type}
 The evolutionary search has stalled at a local optimum. The baseline obfuscation operators alone cannot normalize static IAT imports or balance feature density.
 
 You must optimize the C program representation to achieve binary structural normalization while strictly preserving execution behavior.
 
 [Instructions]
-1. Rewrite the C program to completely eliminate suspicious static imports (e.g. VirtualAlloc, CreateThread, WaitForSingleObject) using dynamic API resolution via GetProcAddress/LoadLibraryA.
+1. Rewrite the C program to eliminate suspicious static imports (e.g. VirtualAlloc, CreateThread, WaitForSingleObject) using dynamic API resolution via GetProcAddress/LoadLibraryA.
 2. Insert a realistic auxiliary workload function (matrix computation, or CRC32/checksum on a local dummy buffer, never referencing undeclared variables) invoked from main to normalize PE feature distributions and lower classifier anomaly score.
 3. Obfuscate literal API name strings (e.g. stack strings or local byte-wise decoding).
 4. Strictly preserve the original payload byte sequence, headers, and execution semantics.
-5. Return your complete C program inside a single ```c code block.
-
+5. All variables, macros, and buffers used MUST be declared in the code or available in the included headers.
+6. Return your complete C program inside a single ```c code block.
+{header_context}
 [Current Pareto Front Solutions]
 {json.dumps(pareto_summary, indent=2, ensure_ascii=False)}
 
@@ -423,7 +444,7 @@ You must optimize the C program representation to achieve binary structural norm
 
 [Original Program]
 ```c
-{source_text[:1500]}
+{source_text}
 ```
 """
         try:
@@ -534,10 +555,10 @@ You must optimize the C program representation to achieve binary structural norm
 
                 if can_call_llm and self.stagnation_counter >= self.config.stagnation_patience:
                     c2_action = "TRIGGER_LLM_STAGNATION"
-                    llm_candidate = self._call_c2_reflexion(source_text, "STAGNATION", p1, failures)
+                    llm_candidate = self._call_c2_reflexion(source_text, "STAGNATION", p1, failures, source_path=source)
                 elif can_call_llm and failure_rate >= self.config.failure_rate_threshold:
                     c2_action = "TRIGGER_LLM_FAILURE"
-                    llm_candidate = self._call_c2_reflexion(source_text, "FAILURE", p1, failures)
+                    llm_candidate = self._call_c2_reflexion(source_text, "FAILURE", p1, failures, source_path=source)
                 elif not can_call_llm and self.stagnation_counter >= self.config.stagnation_patience:
                     c2_action = "EA_DIVERSITY_INJECTION"
 
