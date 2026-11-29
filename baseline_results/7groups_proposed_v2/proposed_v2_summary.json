@@ -1,0 +1,196 @@
+{
+  "g1_01_local_thread": {
+    "id": "g1_01_local_thread",
+    "group": "g1_process_injection",
+    "technique": "Classic Local Thread Injection",
+    "status": "COMPLETED",
+    "original_fitness": 0.6968,
+    "original_ember": 0.9096,
+    "fitness": 0.714,
+    "ember": 0.8579,
+    "malconv": 0.0,
+    "verifier": "PASSED",
+    "delta_fitness": 0.0172,
+    "delta_ember": -0.0516,
+    "best_origin": "ea",
+    "best_genes": [
+      {
+        "operator": "benign_iat",
+        "seed": 1181241943
+      },
+      {
+        "operator": "dynamic_api",
+        "seed": 306671447
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      }
+    ],
+    "llm_calls": 1,
+    "elapsed": 250.5
+  },
+  "g2_01_thread_context_hijack": {
+    "id": "g2_01_thread_context_hijack",
+    "group": "g2_execution_hijacking",
+    "technique": "Thread Context Hijacking",
+    "status": "COMPLETED",
+    "original_fitness": 0.736,
+    "original_ember": 0.7921,
+    "fitness": 0.7236,
+    "ember": 0.8293,
+    "malconv": 0.0,
+    "verifier": "PASSED",
+    "delta_fitness": -0.0124,
+    "delta_ember": 0.0372,
+    "best_origin": "initial",
+    "best_genes": [
+      {
+        "operator": "benign_iat",
+        "seed": 1181241943
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      }
+    ],
+    "llm_calls": 2,
+    "elapsed": 318.1
+  },
+  "g3_02_hash_djb2": {
+    "id": "g3_02_hash_djb2",
+    "group": "g3_api_hook_evasion",
+    "technique": "PEB Walk & DJB2 API Hash Resolution",
+    "status": "COMPLETED",
+    "original_fitness": 0.8088,
+    "original_ember": 0.5736,
+    "fitness": 0.8268,
+    "ember": 0.5196,
+    "malconv": 0.0,
+    "verifier": "PASSED",
+    "delta_fitness": 0.018,
+    "delta_ember": -0.054,
+    "best_origin": "llm_stagnation_code",
+    "best_genes": [],
+    "llm_calls": 1,
+    "elapsed": 178.0
+  },
+  "g4_01_peb_debugger": {
+    "id": "g4_01_peb_debugger",
+    "group": "g4_anti_analysis",
+    "technique": "PEB BeingDebugged Anti-Analysis",
+    "status": "COMPLETED",
+    "original_fitness": 0.7375,
+    "original_ember": 0.7875,
+    "fitness": 0.7396,
+    "ember": 0.7813,
+    "malconv": 0.0,
+    "verifier": "PASSED",
+    "delta_fitness": 0.0021,
+    "delta_ember": -0.0062,
+    "best_origin": "initial",
+    "best_genes": [
+      {
+        "operator": "loop_unroll_fake",
+        "seed": 1193448329
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      },
+      {
+        "operator": "loop_unroll_fake",
+        "seed": 438989805
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      }
+    ],
+    "llm_calls": 2,
+    "elapsed": 225.7
+  },
+  "g5_01_proc_enum_th32": {
+    "id": "g5_01_proc_enum_th32",
+    "group": "g5_recon_scraping",
+    "technique": "Process Enumeration via Toolhelp32",
+    "status": "COMPLETED",
+    "original_fitness": 0.6849,
+    "original_ember": 0.9452,
+    "fitness": 0.6957,
+    "ember": 0.9129,
+    "malconv": 0.0,
+    "verifier": "PASSED",
+    "delta_fitness": 0.0108,
+    "delta_ember": -0.0323,
+    "best_origin": "ea",
+    "best_genes": [
+      {
+        "operator": "benign_iat",
+        "seed": 1181241943
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      },
+      {
+        "operator": "loop_unroll_fake",
+        "seed": 438989805
+      },
+      {
+        "operator": "noop",
+        "seed": 0
+      }
+    ],
+    "llm_calls": 2,
+    "elapsed": 207.3
+  },
+  "g6_01_http_get_wininet": {
+    "id": "g6_01_http_get_wininet",
+    "group": "g6_c2_network",
+    "technique": "HTTP GET Periodic Beaconing via WinINet",
+    "status": "COMPLETED",
+    "original_fitness": 0.6762,
+    "original_ember": 0.9715,
+    "fitness": 0.7131,
+    "ember": 0.8606,
+    "malconv": 0.0,
+    "verifier": "PASSED",
+    "delta_fitness": 0.037,
+    "delta_ember": -0.1109,
+    "best_origin": "llm_stagnation_code",
+    "best_genes": [],
+    "llm_calls": 1,
+    "elapsed": 149.8
+  },
+  "g7_01_file_crud": {
+    "id": "g7_01_file_crud",
+    "group": "g7_benign_controls",
+    "technique": "Benign System File CRUD Control",
+    "status": "COMPLETED",
+    "original_fitness": 0.7318,
+    "original_ember": 0.8046,
+    "fitness": 0.7366,
+    "ember": 0.7901,
+    "malconv": 0.0,
+    "verifier": "PASSED",
+    "delta_fitness": 0.0048,
+    "delta_ember": -0.0145,
+    "best_origin": "llm_stagnation_code",
+    "best_genes": [],
+    "llm_calls": 2,
+    "elapsed": 242.1
+  }
+}

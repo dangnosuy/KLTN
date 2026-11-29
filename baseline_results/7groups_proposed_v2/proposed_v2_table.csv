@@ -1,0 +1,8 @@
+Group,Sample ID,Technique,Orig Fit,New Fit,Delta Fit,Orig EMBER,New EMBER,Delta EMBER,Verifier,Origin,LLM Calls,Elapsed (s)
+g1_process_injection,g1_01_local_thread,Classic Local Thread Injection,0.6968,0.7140,+0.0172,0.9096,0.8579,-0.0516,PASSED,ea,1,250.5
+g2_execution_hijacking,g2_01_thread_context_hijack,Thread Context Hijacking,0.7360,0.7236,-0.0124,0.7921,0.8293,+0.0372,PASSED,initial,2,318.1
+g3_api_hook_evasion,g3_02_hash_djb2,PEB Walk & DJB2 API Hash Resolution,0.8088,0.8268,+0.0180,0.5736,0.5196,-0.0540,PASSED,llm_stagnation_code,1,178.0
+g4_anti_analysis,g4_01_peb_debugger,PEB BeingDebugged Anti-Analysis,0.7375,0.7396,+0.0021,0.7875,0.7813,-0.0062,PASSED,initial,2,225.7
+g5_recon_scraping,g5_01_proc_enum_th32,Process Enumeration via Toolhelp32,0.6849,0.6957,+0.0108,0.9452,0.9129,-0.0323,PASSED,ea,2,207.3
+g6_c2_network,g6_01_http_get_wininet,HTTP GET Periodic Beaconing via WinINet,0.6762,0.7131,+0.0370,0.9715,0.8606,-0.1109,PASSED,llm_stagnation_code,1,149.8
+g7_benign_controls,g7_01_file_crud,Benign System File CRUD Control,0.7318,0.7366,+0.0048,0.8046,0.7901,-0.0145,PASSED,llm_stagnation_code,2,242.1
