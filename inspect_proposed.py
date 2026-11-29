@@ -213,28 +213,30 @@ def main():
             runner.last_hypervolume = curr_hv
 
         c2_action = "STANDARD_EA"
-        llm_candidate = None
+        llm_candidates = []
         can_call_llm = (runner.llm_calls < config.max_llm_calls)
 
         if can_call_llm and runner.stagnation_counter >= config.stagnation_patience:
             c2_action = "TRIGGER_LLM_STAGNATION"
-            print(f"  {MAGENTA}{BOLD}[C2 Action] KÍCH HOẠT LLM REFLEXION DO ĐÌNH TRỆ! Gửi prompt tái cấu trúc ngữ nghĩa...{RESET}")
+            print(f"  {MAGENTA}{BOLD}[C2 Action] KÍCH HOẠT LLM REFLEXION (PHẪU THUẬT TOP PARETO)! Gửi prompt...{RESET}")
             t_llm = time.time()
-            llm_candidate = runner._call_c2_reflexion(source_text, "STAGNATION", fronts[0], failures, source_path=src)
-            print(f"  {GREEN}[+] LLM phản hồi sau {time.time()-t_llm:.1f}s | Nguồn: {llm_candidate.origin} | Suy ngẫm: {llm_candidate.thought[:60]}...{RESET}")
+            llm_candidates = runner._call_c2_reflexion(source_text, "STAGNATION", fronts[0], failures, source_path=src)
+            print(f"  {GREEN}[+] LLM phản hồi sau {time.time()-t_llm:.1f}s | Sinh {len(llm_candidates)} biến thể nâng cấp!{RESET}")
+            for i, cand in enumerate(llm_candidates):
+                print(f"      - Biến thể #{i+1}: Nguồn {cand.origin} | Suy ngẫm: {cand.thought[:60]}...")
         elif can_call_llm and fail_rate >= config.failure_rate_threshold:
             c2_action = "TRIGGER_LLM_FAILURE"
             print(f"  {MAGENTA}{BOLD}[C2 Action] KÍCH HOẠT LLM REFLEXION DO TỶ LỆ LỖI CAO ({fail_rate*100:.1f}%)!{RESET}")
             t_llm = time.time()
-            llm_candidate = runner._call_c2_reflexion(source_text, "FAILURE", fronts[0], failures, source_path=src)
-            print(f"  {GREEN}[+] LLM phản hồi sau {time.time()-t_llm:.1f}s | Nguồn: {llm_candidate.origin}{RESET}")
+            llm_candidates = runner._call_c2_reflexion(source_text, "FAILURE", fronts[0], failures, source_path=src)
+            print(f"  {GREEN}[+] LLM phản hồi sau {time.time()-t_llm:.1f}s | Sinh {len(llm_candidates)} biến thể nâng cấp!{RESET}")
         else:
             print(f"  {GREEN}[C2 Action] Tiếp tục giải thuật di truyền tiêu chuẩn (STANDARD_EA - Tốn 0 Token).{RESET}")
 
         # 2. Sinh tập cá thể con (Offspring Q_t)
         offspring = []
-        if llm_candidate:
-            offspring.append(llm_candidate)
+        if llm_candidates:
+            offspring.extend(llm_candidates)
 
         while len(offspring) < config.population_size:
             p1 = runner._tournament(population)

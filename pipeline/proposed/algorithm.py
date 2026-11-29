@@ -13,7 +13,7 @@ from pipeline.ga_only.operators import Gene, TigressPool
 from pipeline.single_agent.algorithm import extract_c_code
 
 PROPOSED_LLM_SYSTEM = """You are the Semantic Reflexion Agent in an adaptive hybrid optimization framework (Proposed C2 + NSGA-II).
-Your goal is to inspect the current Pareto-optimal solutions, diagnostic evaluator feedback, and stagnation signals, then formulate an innovative code normalization recipe or directly synthesize a refactored C candidate that normalizes binary structural representation.
+Your goal is to inspect the current Pareto-optimal solutions, diagnostic evaluator feedback, and stagnation signals, then perform semantic surgical improvements directly on the top Pareto individuals to synthesize 2 to 3 distinct, evasive C variants.
 
 Effective normalization strategies:
 1. Dynamic API Resolution: resolve Win32 APIs (VirtualAlloc, CreateFileMappingA, MapViewOfFile, CreateThread, WaitForSingleObject) via GetProcAddress/LoadLibraryA to eliminate suspicious static import table (IAT) entries.
@@ -21,8 +21,18 @@ Effective normalization strategies:
 3. String Storage: construct API name strings on stack or decode them immediately before use.
 
 You can return EITHER:
-Option A (Semantic C Code Rewrite - RECOMMENDED when stagnant):
-Return a complete, self-contained, working C program inside a ```c code block that implements dynamic API resolution and auxiliary workload dilution while strictly preserving execution semantics.
+Option A (Multi-Variant Semantic Surgery - RECOMMENDED when stagnant):
+Provide 1 to 3 distinct, complete, self-contained, working C programs.
+Enclose each distinct program inside its own separate ```c ... ``` code block.
+Before each block, include a comment indicating the variant, e.g.:
+// VARIANT 1: Refined Top Evasion (Dynamic API + Entropy Dilution)
+```c
+...
+```
+// VARIANT 2: Semantic Crossover (Combined Workload + Stack Strings)
+```c
+...
+```
 
 Option B (Operator Sequence Recipe):
 Return exactly one JSON object with keys "thought" and "genes" using only the available operators:
@@ -382,9 +392,9 @@ class ProposedRunner:
 
     def _call_c2_reflexion(
         self, source_text: str, trigger_type: str, pareto_front: list[ProposedIndividual], failures: list[ProposedIndividual], source_path: Path | None = None
-    ) -> ProposedIndividual:
-        if not self.generate:
-            return self._random_individual(origin="c2_fallback")
+    ) -> list[ProposedIndividual]:
+        if not self.generate or self.llm_calls >= self.config.max_llm_calls:
+            return [self._random_individual(origin="c2_fallback")]
 
         self.llm_calls += 1
         pareto_summary = [
@@ -409,7 +419,6 @@ class ProposedRunner:
             import re
             hdr_parts = []
             for inc in re.findall(r'^\s*#\s*include\s*"([^"]+)"', source_text, flags=re.MULTILINE):
-                # Search locally, in shared, and in sources/dataset
                 candidates = [
                     (source_path.parent / inc).resolve(),
                     (source_path.parent / "shared" / inc).resolve(),
@@ -423,18 +432,30 @@ class ProposedRunner:
             if hdr_parts:
                 header_context = "\n[Local Project Headers — DO NOT REDEFINE, USE AS-IS]\n" + "\n\n".join(hdr_parts) + "\n"
 
+        # Read actual C source of the top Pareto individual (instead of only original code)
+        top_code = source_text
+        top_ind = pareto_front[0] if pareto_front else None
+        if top_ind:
+            if top_ind.custom_code:
+                top_code = top_ind.custom_code
+            elif top_ind.source and Path(top_ind.source).is_file():
+                try:
+                    top_code = Path(top_ind.source).read_text(encoding="utf-8", errors="replace")
+                except Exception:
+                    top_code = source_text
+
         prompt = f"""C2 Coordinator Trigger: {trigger_type}
 The evolutionary search has stalled at a local optimum. The baseline obfuscation operators alone cannot normalize static IAT imports or balance feature density.
 
-You must optimize the C program representation to achieve binary structural normalization while strictly preserving execution behavior.
+You must perform semantic surgery on the current best individual and synthesize up to 3 distinct, improved C variants to break through the local optimum.
 
 [Instructions]
-1. Rewrite the C program to eliminate suspicious static imports (e.g. VirtualAlloc, CreateThread, WaitForSingleObject) using dynamic API resolution via GetProcAddress/LoadLibraryA.
-2. Insert a realistic auxiliary workload function (matrix computation, or CRC32/checksum on a local dummy buffer, never referencing undeclared variables) invoked from main to normalize PE feature distributions and lower classifier anomaly score.
-3. Obfuscate literal API name strings (e.g. stack strings or local byte-wise decoding).
+1. Variant 1 (Refined Evasion): Take the Best Current Individual, preserve its evasion mechanisms, and resolve any remaining static Win32 APIs dynamically via LoadLibraryA/GetProcAddress.
+2. Variant 2 (Auxiliary Workload Dilution): Insert a lightweight computational helper function (matrix arithmetic or CRC32 on a local buffer) called in main to normalize PE section feature distributions.
+3. Variant 3 (Combined Semantic Crossover): Combine string obfuscation (stack strings or XOR decoding) with benign API balancing.
 4. Strictly preserve the original payload byte sequence, headers, and execution semantics.
 5. All variables, macros, and buffers used MUST be declared in the code or available in the included headers.
-6. Return your complete C program inside a single ```c code block.
+6. Provide up to 3 distinct C programs, each in its own separate ```c ... ``` code block.
 {header_context}
 [Current Pareto Front Solutions]
 {json.dumps(pareto_summary, indent=2, ensure_ascii=False)}
@@ -442,31 +463,44 @@ You must optimize the C program representation to achieve binary structural norm
 [Recent Diagnostic Failures]
 {json.dumps(failure_summary, indent=2, ensure_ascii=False)}
 
-[Original Program]
+[Best Current Individual C Code — SURGICALLY IMPROVE THIS]
 ```c
-{source_text}
+{top_code}
 ```
 """
         try:
-            response = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.2)
-            # Check if LLM returned direct C code block (Option A)
-            if "```c" in response:
-                custom_code = extract_c_code(response)
-                return ProposedIndividual(
-                    genes=(),
-                    thought=f"C2 Reflexion synthesized custom evasive C code ({trigger_type})",
-                    origin=f"llm_{trigger_type.lower()}_code",
-                    custom_code=custom_code,
-                )
-            # Otherwise parse operator recipe (Option B)
+            response = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.3)
+            # Check for multiple C code blocks
+            import re
+            blocks = re.findall(r"```(?:c|C)?\s*\n(.*?)```", response, flags=re.DOTALL)
+            if blocks:
+                variants = []
+                for i, code_block in enumerate(blocks[:3]):
+                    clean_code = code_block.strip() + "\n"
+                    if len(clean_code) > 50:
+                        v_name = f"llm_{trigger_type.lower()}_code" if i == 0 else f"llm_{trigger_type.lower()}_v{i+1}"
+                        variants.append(
+                            ProposedIndividual(
+                                genes=(),
+                                thought=f"C2 Reflexion synthesized variant #{i+1} ({trigger_type})",
+                                origin=v_name,
+                                custom_code=clean_code,
+                            )
+                        )
+                if variants:
+                    return variants
+
+            # Fallback: Parse operator recipe (Option B)
             thought, genes = parse_llm_genes(response, set(self.pool.operators), self.config.chromosome_length)
-            return ProposedIndividual(genes=genes, thought=thought, origin=f"llm_{trigger_type.lower()}")
+            return [ProposedIndividual(genes=genes, thought=thought, origin=f"llm_{trigger_type.lower()}")]
         except Exception as err:
-            return ProposedIndividual(
-                genes=self._random_individual().genes,
-                thought=f"Fallback due to LLM error: {err}",
-                origin="c2_fallback",
-            )
+            return [
+                ProposedIndividual(
+                    genes=self._random_individual().genes,
+                    thought=f"Fallback due to LLM error: {err}",
+                    origin="c2_fallback",
+                )
+            ]
 
     def run(self, source: Path, output: Path) -> dict:
         source = Path(source).resolve()
@@ -549,16 +583,16 @@ You must optimize the C program representation to achieve binary structural norm
 
                 # C2 Decision
                 c2_action = "STANDARD_EA"
-                llm_candidate: ProposedIndividual | None = None
+                llm_candidates: list[ProposedIndividual] = []
 
                 can_call_llm = (self.llm_calls < self.config.max_llm_calls) and (self.generate is not None)
 
                 if can_call_llm and self.stagnation_counter >= self.config.stagnation_patience:
                     c2_action = "TRIGGER_LLM_STAGNATION"
-                    llm_candidate = self._call_c2_reflexion(source_text, "STAGNATION", p1, failures, source_path=source)
+                    llm_candidates = self._call_c2_reflexion(source_text, "STAGNATION", p1, failures, source_path=source)
                 elif can_call_llm and failure_rate >= self.config.failure_rate_threshold:
                     c2_action = "TRIGGER_LLM_FAILURE"
-                    llm_candidate = self._call_c2_reflexion(source_text, "FAILURE", p1, failures, source_path=source)
+                    llm_candidates = self._call_c2_reflexion(source_text, "FAILURE", p1, failures, source_path=source)
                 elif not can_call_llm and self.stagnation_counter >= self.config.stagnation_patience:
                     c2_action = "EA_DIVERSITY_INJECTION"
 
@@ -576,8 +610,8 @@ You must optimize the C program representation to achieve binary structural norm
 
                 # Generate Offspring (Q_t)
                 offspring: list[ProposedIndividual] = []
-                if llm_candidate:
-                    offspring.append(llm_candidate)
+                if llm_candidates:
+                    offspring.extend(llm_candidates)
                 elif c2_action == "EA_DIVERSITY_INJECTION":
                     offspring.append(self._random_individual(origin="ea_diversity"))
 

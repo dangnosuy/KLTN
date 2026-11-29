@@ -20,7 +20,7 @@ class OpenAICompatibleClient:
         self,
         model: str,
         base_url: str = "http://127.0.0.1:20128/v1",
-        timeout: int = 45,
+        timeout: int = 180,
         max_tokens: int = 4096,
         reasoning_effort: str = "low",
     ):
