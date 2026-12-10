@@ -55,3 +55,15 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+pipeline/vmrun.env
+pipeline/detectors/config.e4.json
+baseline_results/full_35_5engine/g*/
+baseline_results/full_34_round5/g*/
+!baseline_results/BENCHMARK_RESULTS.md
+!baseline_results/full_35_5engine
+!baseline_results/full_35_5engine/summary.json
+!baseline_results/full_35_5engine/summary.csv
+!baseline_results/full_34_round5
+!baseline_results/full_34_round5/summary.json
+!baseline_results/full_34_round5/summary.csv
+!baseline_results/run_full35_5engine.py

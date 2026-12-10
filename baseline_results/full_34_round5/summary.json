@@ -1,0 +1,1682 @@
+{
+  "g1_01_local_thread": {
+    "id": "g1_01_local_thread",
+    "group": "g1_process_injection",
+    "methods": {
+      "original": {
+        "fitness": 0.2926,
+        "ember": 0.9096,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.2945,
+        "ember": 0.907,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 119.8,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.2926,
+        "ember": 0.9096,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 367.8,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 14,
+          "llm_calls": 5
+        },
+        "origin": "initial"
+      }
+    }
+  },
+  "g1_02_remote_thread": {
+    "id": "g1_02_remote_thread",
+    "group": "g1_process_injection",
+    "methods": {
+      "original": {
+        "fitness": 0.267,
+        "ember": 0.9424,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.2748,
+        "ember": 0.9325,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 134.0,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.2748,
+        "ember": 0.9325,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 592.4,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 17,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g1_03_early_bird_apc": {
+    "id": "g1_03_early_bird_apc",
+    "group": "g1_process_injection",
+    "methods": {
+      "original": {
+        "fitness": 0.2759,
+        "ember": 0.9309,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.2969,
+        "ember": 0.904,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 134.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3367,
+        "ember": 0.8528,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 579.8,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 30,
+          "undetermined": 3,
+          "build_fail": 1,
+          "queries": 18,
+          "llm_calls": 5
+        },
+        "origin": "llm_stagnation_genes"
+      }
+    }
+  },
+  "g1_06_local_section": {
+    "id": "g1_06_local_section",
+    "group": "g1_process_injection",
+    "methods": {
+      "original": {
+        "fitness": 0.3196,
+        "ember": 0.8748,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3432,
+        "ember": 0.8444,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 133.3,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3491,
+        "ember": 0.8369,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 499.8,
+        "metrics": {
+          "total": 28,
+          "compiled": 27,
+          "passed": 26,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g1_13_fiber_injection": {
+    "id": "g1_13_fiber_injection",
+    "group": "g1_process_injection",
+    "methods": {
+      "original": {
+        "fitness": 0.3071,
+        "ember": 0.8909,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3202,
+        "ember": 0.8741,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 117.2,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3202,
+        "ember": 0.8741,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 609.5,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g2_01_thread_context_hijack": {
+    "id": "g2_01_thread_context_hijack",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "original": {
+        "fitness": 0.3729,
+        "ember": 0.8063,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.384,
+        "ember": 0.792,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 130.2,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4121,
+        "ember": 0.7558,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 456.5,
+        "metrics": {
+          "total": 32,
+          "compiled": 31,
+          "passed": 30,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "c2_probe"
+      }
+    }
+  },
+  "g2_04_veh_hijack": {
+    "id": "g2_04_veh_hijack",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "original": {
+        "fitness": 0.3571,
+        "ember": 0.8266,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4224,
+        "ember": 0.7427,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 129.8,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4354,
+        "ember": 0.726,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 420.1,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g2_06_inline_hook_detour": {
+    "id": "g2_06_inline_hook_detour",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "original": {
+        "fitness": 0.3781,
+        "ember": 0.7996,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3814,
+        "ember": 0.7954,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 129.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3814,
+        "ember": 0.7954,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 360.5,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 31,
+          "undetermined": 1,
+          "build_fail": 2,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "initial"
+      }
+    }
+  },
+  "g2_08_com_hijack": {
+    "id": "g2_08_com_hijack",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "original": {
+        "fitness": 0.5251,
+        "ember": 0.6106,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.5251,
+        "ember": 0.6106,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 116.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.5347,
+        "ember": 0.5982,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 414.0,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 31,
+          "undetermined": 1,
+          "build_fail": 2,
+          "queries": 15,
+          "llm_calls": 5
+        },
+        "origin": "llm_stagnation_genes_reroll"
+      }
+    }
+  },
+  "g2_17_url_protocol": {
+    "id": "g2_17_url_protocol",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "original": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "UNDETERMINED"
+      },
+      "ga_only": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "UNDETERMINED",
+        "elapsed": 48.4,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "UNDETERMINED",
+        "elapsed": 453.2,
+        "metrics": {
+          "total": 27,
+          "compiled": 25,
+          "passed": 0,
+          "undetermined": 25,
+          "build_fail": 2,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "initial"
+      }
+    }
+  },
+  "g3_01_peb_api_resolve": {
+    "id": "g3_01_peb_api_resolve",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "original": {
+        "fitness": 0.442,
+        "ember": 0.7174,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.5373,
+        "ember": 0.5949,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 104.0,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 8,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.5292,
+        "ember": 0.6054,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 475.3,
+        "metrics": {
+          "total": 33,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 1,
+          "queries": 11,
+          "llm_calls": 4
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g3_02_hash_djb2": {
+    "id": "g3_02_hash_djb2",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "original": {
+        "fitness": 0.5539,
+        "ember": 0.5736,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.5917,
+        "ember": 0.525,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 62.5,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.5691,
+        "ember": 0.554,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 462.0,
+        "metrics": {
+          "total": 33,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 1,
+          "queries": 13,
+          "llm_calls": 5
+        },
+        "origin": "c2_probe"
+      }
+    }
+  },
+  "g3_11_unhook_known_dlls": {
+    "id": "g3_11_unhook_known_dlls",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "original": {
+        "fitness": 0.3211,
+        "ember": 0.8729,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.387,
+        "ember": 0.7881,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 129.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4079,
+        "ember": 0.7613,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 398.3,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "llm_stagnation_genes"
+      }
+    }
+  },
+  "g3_14_custom_getprocaddress": {
+    "id": "g3_14_custom_getprocaddress",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "original": {
+        "fitness": 0.3449,
+        "ember": 0.8423,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3933,
+        "ember": 0.78,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 104.2,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 8,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4151,
+        "ember": 0.752,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 452.4,
+        "metrics": {
+          "total": 34,
+          "compiled": 34,
+          "passed": 33,
+          "undetermined": 1,
+          "build_fail": 0,
+          "queries": 20,
+          "llm_calls": 6
+        },
+        "origin": "llm_stagnation_genes_reroll"
+      }
+    }
+  },
+  "g3_15_xor_api_strings": {
+    "id": "g3_15_xor_api_strings",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "original": {
+        "fitness": 0.3555,
+        "ember": 0.8287,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3861,
+        "ember": 0.7894,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 90.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.0,
+        "ember": 1.0,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "UNDETERMINED",
+        "elapsed": 484.1,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 15,
+          "llm_calls": 5
+        },
+        "origin": "llm_seed"
+      }
+    }
+  },
+  "g4_01_peb_debugger": {
+    "id": "g4_01_peb_debugger",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "original": {
+        "fitness": 0.3875,
+        "ember": 0.7875,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4242,
+        "ember": 0.7404,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 91.2,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4242,
+        "ember": 0.7404,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 325.4,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 14,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g4_02_peb_ntglobal": {
+    "id": "g4_02_peb_ntglobal",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "original": {
+        "fitness": 0.3432,
+        "ember": 0.8445,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3777,
+        "ember": 0.8001,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 103.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 8,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3858,
+        "ember": 0.7897,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 366.2,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 17,
+          "llm_calls": 5
+        },
+        "origin": "c2_probe"
+      }
+    }
+  },
+  "g4_06_rdtsc_timing": {
+    "id": "g4_06_rdtsc_timing",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "original": {
+        "fitness": 0.3767,
+        "ember": 0.8014,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4028,
+        "ember": 0.7678,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 103.8,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 8,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4082,
+        "ember": 0.7609,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 345.1,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 14,
+          "llm_calls": 5
+        },
+        "origin": "c2_probe"
+      }
+    }
+  },
+  "g4_07_sleep_accel": {
+    "id": "g4_07_sleep_accel",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "original": {
+        "fitness": 0.3655,
+        "ember": 0.8158,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4228,
+        "ember": 0.7421,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 91.0,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4193,
+        "ember": 0.7466,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 494.2,
+        "metrics": {
+          "total": 33,
+          "compiled": 33,
+          "passed": 33,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 11,
+          "llm_calls": 5
+        },
+        "origin": "c2_probe"
+      }
+    }
+  },
+  "g4_14_cpuid_hypervisor": {
+    "id": "g4_14_cpuid_hypervisor",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "original": {
+        "fitness": 0.3728,
+        "ember": 0.8064,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4455,
+        "ember": 0.7129,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 90.8,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4455,
+        "ember": 0.7129,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 317.9,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 12,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g5_01_proc_enum_th32": {
+    "id": "g5_01_proc_enum_th32",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "original": {
+        "fitness": 0.2648,
+        "ember": 0.9452,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.2921,
+        "ember": 0.9102,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 116.5,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3166,
+        "ember": 0.8786,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 358.6,
+        "metrics": {
+          "total": 32,
+          "compiled": 27,
+          "passed": 27,
+          "undetermined": 0,
+          "build_fail": 5,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g5_02_proc_enum_psapi": {
+    "id": "g5_02_proc_enum_psapi",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "original": {
+        "fitness": 0.3523,
+        "ember": 0.8327,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.379,
+        "ember": 0.7985,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 90.7,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3763,
+        "ember": 0.802,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 222.3,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 11,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g5_04_sysinfo_recon": {
+    "id": "g5_04_sysinfo_recon",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "original": {
+        "fitness": 0.3915,
+        "ember": 0.7823,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4167,
+        "ember": 0.75,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 116.7,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4167,
+        "ember": 0.75,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 383.0,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 18,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g5_05_netadapter_discovery": {
+    "id": "g5_05_netadapter_discovery",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "original": {
+        "fitness": 0.4014,
+        "ember": 0.7696,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4517,
+        "ember": 0.7049,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 130.3,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4445,
+        "ember": 0.7143,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 392.2,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 19,
+          "llm_calls": 4
+        },
+        "origin": "llm_stagnation_genes_reroll"
+      }
+    }
+  },
+  "g5_07_registry_os_query": {
+    "id": "g5_07_registry_os_query",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "original": {
+        "fitness": 0.4846,
+        "ember": 0.6627,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.5858,
+        "ember": 0.5326,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 116.8,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.5858,
+        "ember": 0.5326,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 335.0,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 15,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g6_01_http_get_wininet": {
+    "id": "g6_01_http_get_wininet",
+    "group": "g6_c2_network",
+    "methods": {
+      "original": {
+        "fitness": 0.2444,
+        "ember": 0.9715,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.2626,
+        "ember": 0.9481,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 87.6,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.2626,
+        "ember": 0.9481,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 301.0,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 17,
+          "llm_calls": 5
+        },
+        "origin": "initial"
+      }
+    }
+  },
+  "g6_02_http_post_wininet": {
+    "id": "g6_02_http_post_wininet",
+    "group": "g6_c2_network",
+    "methods": {
+      "original": {
+        "fitness": 0.2483,
+        "ember": 0.9664,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.2674,
+        "ember": 0.9419,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 86.4,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.2825,
+        "ember": 0.9226,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 515.0,
+        "metrics": {
+          "total": 33,
+          "compiled": 31,
+          "passed": 31,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "llm_stagnation_genes_reroll"
+      }
+    }
+  },
+  "g6_03_http_winhttp": {
+    "id": "g6_03_http_winhttp",
+    "group": "g6_c2_network",
+    "methods": {
+      "original": {
+        "fitness": 0.345,
+        "ember": 0.8421,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4218,
+        "ember": 0.7434,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 86.5,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 10,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4277,
+        "ember": 0.7358,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 348.1,
+        "metrics": {
+          "total": 34,
+          "compiled": 31,
+          "passed": 31,
+          "undetermined": 0,
+          "build_fail": 3,
+          "queries": 16,
+          "llm_calls": 5
+        },
+        "origin": "llm_seed"
+      }
+    }
+  },
+  "g6_04_tcp_winsock": {
+    "id": "g6_04_tcp_winsock",
+    "group": "g6_c2_network",
+    "methods": {
+      "original": {
+        "fitness": 0.2997,
+        "ember": 0.9004,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3363,
+        "ember": 0.8533,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 77.8,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.4002,
+        "ember": 0.7711,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 285.9,
+        "metrics": {
+          "total": 34,
+          "compiled": 31,
+          "passed": 31,
+          "undetermined": 0,
+          "build_fail": 3,
+          "queries": 16,
+          "llm_calls": 5
+        },
+        "origin": "llm_seed"
+      }
+    }
+  },
+  "g6_12_udp_winsock": {
+    "id": "g6_12_udp_winsock",
+    "group": "g6_c2_network",
+    "methods": {
+      "original": {
+        "fitness": 0.3288,
+        "ember": 0.8629,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3758,
+        "ember": 0.8025,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 78.0,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 9,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.384,
+        "ember": 0.792,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 445.0,
+        "metrics": {
+          "total": 29,
+          "compiled": 27,
+          "passed": 27,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 20,
+          "llm_calls": 5
+        },
+        "origin": "llm_stagnation_genes"
+      }
+    }
+  },
+  "g7_01_file_crud": {
+    "id": "g7_01_file_crud",
+    "group": "g7_benign_controls",
+    "methods": {
+      "original": {
+        "fitness": 0.3742,
+        "ember": 0.8046,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3742,
+        "ember": 0.8046,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 90.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3742,
+        "ember": 0.8046,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 353.0,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 14,
+          "llm_calls": 5
+        },
+        "origin": "initial"
+      }
+    }
+  },
+  "g7_02_matrix_bench": {
+    "id": "g7_02_matrix_bench",
+    "group": "g7_benign_controls",
+    "methods": {
+      "original": {
+        "fitness": 0.3969,
+        "ember": 0.7754,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.4111,
+        "ember": 0.7572,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 65.2,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 5,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.407,
+        "ember": 0.7624,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 380.6,
+        "metrics": {
+          "total": 33,
+          "compiled": 33,
+          "passed": 33,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 13,
+          "llm_calls": 5
+        },
+        "origin": "c2_probe"
+      }
+    }
+  },
+  "g7_03_threaded_pool": {
+    "id": "g7_03_threaded_pool",
+    "group": "g7_benign_controls",
+    "methods": {
+      "original": {
+        "fitness": 0.3088,
+        "ember": 0.8887,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3153,
+        "ember": 0.8804,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 90.9,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3154,
+        "ember": 0.8801,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 326.1,
+        "metrics": {
+          "total": 34,
+          "compiled": 33,
+          "passed": 32,
+          "undetermined": 1,
+          "build_fail": 1,
+          "queries": 15,
+          "llm_calls": 5
+        },
+        "origin": "c2_probe"
+      }
+    }
+  },
+  "g7_04_sha256_hash": {
+    "id": "g7_04_sha256_hash",
+    "group": "g7_benign_controls",
+    "methods": {
+      "original": {
+        "fitness": 0.382,
+        "ember": 0.7946,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.5222,
+        "ember": 0.6143,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 103.8,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 8,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.5222,
+        "ember": 0.6143,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 342.5,
+        "metrics": {
+          "total": 34,
+          "compiled": 32,
+          "passed": 32,
+          "undetermined": 0,
+          "build_fail": 2,
+          "queries": 14,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  },
+  "g7_05_memory_monitor": {
+    "id": "g7_05_memory_monitor",
+    "group": "g7_benign_controls",
+    "methods": {
+      "original": {
+        "fitness": 0.3621,
+        "ember": 0.8201,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED"
+      },
+      "ga_only": {
+        "fitness": 0.3837,
+        "ember": 0.7924,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 90.6,
+        "metrics": {
+          "total": 0,
+          "compiled": 0,
+          "passed": 0,
+          "undetermined": 0,
+          "build_fail": 0,
+          "queries": 7,
+          "llm_calls": 0
+        }
+      },
+      "proposed": {
+        "fitness": 0.3837,
+        "ember": 0.7924,
+        "ember_evaded": false,
+        "clamav": "CLEAN",
+        "verifier": "PASSED",
+        "elapsed": 291.2,
+        "metrics": {
+          "total": 34,
+          "compiled": 34,
+          "passed": 33,
+          "undetermined": 1,
+          "build_fail": 0,
+          "queries": 14,
+          "llm_calls": 5
+        },
+        "origin": "ea"
+      }
+    }
+  }
+}

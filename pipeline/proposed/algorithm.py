@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import random
+import re
 import shutil
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -12,31 +13,25 @@ from typing import Callable
 from pipeline.ga_only.operators import Gene, TigressPool
 from pipeline.single_agent.algorithm import extract_c_code
 
-PROPOSED_LLM_SYSTEM = """You are the Semantic Reflexion Agent in an adaptive hybrid optimization framework (Proposed C2 + NSGA-II).
-Your goal is to inspect the current Pareto-optimal solutions, diagnostic evaluator feedback, and stagnation signals, then perform semantic surgical improvements directly on the top Pareto individuals to synthesize 2 to 3 distinct, evasive C variants.
+PROPOSED_LLM_SYSTEM = """You are the Co-Evolutionary Semantic Agent in an adaptive hybrid evasion optimization framework (Proposed C2 + NSGA-II + Semantic Reflexion).
+You operate as an equal co-evolutionary partner alongside Genetic Algorithm (GA) syntactic transformations to synthesize evasive, compact, and functionally faithful C programs that pass C1 behavioral proof verification.
 
-Effective normalization strategies:
-1. Dynamic API Resolution: resolve Win32 APIs (VirtualAlloc, CreateFileMappingA, MapViewOfFile, CreateThread, WaitForSingleObject) via GetProcAddress/LoadLibraryA to eliminate suspicious static import table (IAT) entries.
-2. Auxiliary Workload: insert realistic computational helpers (matrix multiplication, CRC32/checksum calculation, string formatting) invoked from main to normalize PE feature distributions.
-3. String Storage: construct API name strings on stack or decode them immediately before use.
+Advanced evasion & normalization repertoire:
+1. Stealth API & PEB/Hash Resolution: resolve Win32 APIs dynamically via LoadLibraryA/GetProcAddress or PEB->Ldr export walking (DJB2/ROR13) with stack-constructed or XOR/RC4-decoded strings to eliminate suspicious IAT imports and plaintext IOCs.
+2. Control-Flow Flattening & Opaque Dispatch: restructure critical execution paths into switch-based state dispatchers with opaque arithmetic predicates and interleaved benign branches to disrupt static CFG/n-gram/MalConv signatures.
+3. EMBER Feature & Entropy Normalization: integrate realistic, compiler-non-eliminable auxiliary workloads (CRC32 checksums, 4x4 matrix ops, structured config/lookup tables) to balance PE section entropy and statistical distributions without bloating binary size.
+4. CAPE Behavioral Chain Disruption: break recognizable malicious API call sequences (e.g., alloc-write-execute/create-file-exec chains) by interleaving benign Win32/CRT operations, indirect memory/buffer staging, and timing-safe execution flow while strictly preserving payload semantics and C1 proof output.
+5. Semantic Crossover & Repair: fuse complementary evasion mechanisms from two parent variants or surgically fix compiler/C1/detector bottlenecks using exact diagnostic feedback.
 
-You can return EITHER:
-Option A (Multi-Variant Semantic Surgery - RECOMMENDED when stagnant):
-Provide 1 to 3 distinct, complete, self-contained, working C programs.
-Enclose each distinct program inside its own separate ```c ... ``` code block.
-Before each block, include a comment indicating the variant, e.g.:
-// VARIANT 1: Refined Top Evasion (Dynamic API + Entropy Dilution)
-```c
-...
-```
-// VARIANT 2: Semantic Crossover (Combined Workload + Stack Strings)
-```c
-...
-```
-
-Option B (Operator Sequence Recipe):
+Output format:
+Option B (Operator Sequence Recipe - FAST & RECOMMENDED when pool operators suffice):
 Return exactly one JSON object with keys "thought" and "genes" using only the available operators:
-{"thought": "...", "genes": [{"operator": "...", "seed": 42}, ...]}"""
+{"thought": "...", "genes": [{"operator": "...", "seed": 42}, ...]}
+Prefer 1-2 real (non-noop) operators and fill remaining positions with {"operator": "noop", "seed": 0};
+stacking multiple heavy operators usually degrades PE section entropy/IAT features and C1 pass rate.
+
+Option A (Semantic Synthesis / Surgery / Crossover - use when pool operators hit a semantic bottleneck):
+Return ONE complete, compilable, self-contained C program inside a single ```c ... ``` code block. Never use `// ...` or `/* ... */` placeholders, and NEVER emit large hardcoded lookup tables (e.g. 256-entry CRC tables); use compact loops instead."""
 
 
 @dataclass(frozen=True)
@@ -51,8 +46,11 @@ class ProposedConfig:
     stagnation_patience: int = 2
     failure_rate_threshold: float = 0.50
     max_llm_calls: int = 6
+    max_llm_tokens: int = 0  # 0 = unlimited token budget
     max_evaluations: int = 48
     seed: int = 0
+    semantic_crossover_rate: float = 0.25
+    enable_coevolution: bool = True
 
     def __post_init__(self):
         integers = (
@@ -68,7 +66,7 @@ class ProposedConfig:
             raise ValueError("All integer configurations must be positive integers")
         if self.tournament_size > self.population_size:
             raise ValueError("tournament_size cannot exceed population_size")
-        for rate_name in ("crossover_rate", "mutation_rate", "noop_rate", "failure_rate_threshold"):
+        for rate_name in ("crossover_rate", "mutation_rate", "noop_rate", "failure_rate_threshold", "semantic_crossover_rate"):
             val = getattr(self, rate_name)
             if not isinstance(val, (int, float)) or not 0 <= val <= 1:
                 raise ValueError(f"{rate_name} must be within [0, 1]")
@@ -89,9 +87,10 @@ class ProposedIndividual:
 
     @property
     def key(self):
+        gene_key = tuple((gene.operator, gene.seed) for gene in self.genes)
         if self.custom_code:
-            return ("custom_code", hashlib.sha256(self.custom_code.encode("utf-8")).hexdigest())
-        return tuple((gene.operator, gene.seed) for gene in self.genes)
+            return ("custom_code", hashlib.sha256(self.custom_code.encode("utf-8")).hexdigest(), gene_key)
+        return gene_key
 
 
 Generate = Callable[[str, str, float], str]
@@ -222,6 +221,8 @@ def calculate_2d_hypervolume(front: list[ProposedIndividual]) -> float:
 # ---------------------------------------------------------------------------
 
 def parse_llm_genes(response: str, operators: set[str], chromosome_length: int) -> tuple[str, tuple[Gene, ...]]:
+    if "```c" in response.lower() or "#include" in response:
+        raise ValueError("LLM returned incomplete/invalid C code instead of JSON genes")
     start = response.find("{")
     if start < 0:
         raise ValueError("LLM response contains no JSON object")
@@ -276,19 +277,39 @@ class ProposedRunner:
         self.random = random.Random(self.config.seed)
         self.evaluations = 0
         self.llm_calls = 0
-        self.stagnation_counter = 0
+        self.best_hv = 0.0
         self.last_hypervolume = 0.0
+        self.stagnation_counter = 0
         self.c2_decisions: list[dict] = []
         self._source_cache: dict[str, tuple[float, dict]] = {}
+        self._op_best: dict[str, float] = {}
 
-    def _sample_gene(self) -> Gene:
+    def _llm_budget_exhausted(self) -> bool:
+        if not self.generate or self.llm_calls >= self.config.max_llm_calls:
+            return True
+        max_tokens = getattr(self.config, "max_llm_tokens", 0)
+        if max_tokens > 0:
+            owner = getattr(self.generate, "__self__", None)
+            used = getattr(owner, "total_tokens_used", 0)
+            if isinstance(used, int) and used >= max_tokens:
+                return True
+        return False
+
+    def _sample_gene(self, exclude_ops: set[str] | None = None) -> Gene:
+        # Draw exactly like GARunner._gene (tuple order, no excludes) so EA offspring are RNG-comparable with GA-Only
         if self.random.random() < self.config.noop_rate:
             return Gene("noop", 0)
-        return Gene(self.random.choice(sorted(self.pool.operators)), self.random.randrange(2**31))
+        return Gene(self.random.choice(tuple(self.pool.operators)), self.random.randrange(2**31))
 
     def _random_individual(self, origin: str = "initial") -> ProposedIndividual:
-        genes = tuple(self._sample_gene() for _ in range(self.config.chromosome_length))
-        return ProposedIndividual(genes=genes, origin=origin)
+        # Draw genes exactly like GARunner._gene so initial populations are RNG-aligned with GA-Only
+        genes: list[Gene] = []
+        for _ in range(self.config.chromosome_length):
+            if self.random.random() < self.config.noop_rate:
+                genes.append(Gene("noop", 0))
+            else:
+                genes.append(Gene(self.random.choice(tuple(self.pool.operators)), self.random.randrange(2**31)))
+        return ProposedIndividual(genes=tuple(genes), origin=origin)
 
     def _tournament(self, population: list[ProposedIndividual]) -> ProposedIndividual:
         sample = self.random.sample(population, self.config.tournament_size)
@@ -302,10 +323,39 @@ class ProposedRunner:
         self, parent1: ProposedIndividual, parent2: ProposedIndividual
     ) -> tuple[ProposedIndividual, ProposedIndividual]:
         if parent1.custom_code or parent2.custom_code:
-            # Custom code individual transfers directly or pairs with genes
+            p1_genes = parent1.genes
+            p2_genes = parent2.genes
+            if parent1.custom_code and not parent2.custom_code:
+                hybrid_genes = tuple(
+                    g2 if (g2.operator != "noop" and self.random.random() < 0.5) else g1
+                    for g1, g2 in zip(p1_genes, p2_genes)
+                )
+                return (
+                    ProposedIndividual(
+                        hybrid_genes,
+                        custom_code=parent1.custom_code,
+                        thought=f"Hybrid GA+LLM({parent1.thought})",
+                        origin="hybrid_ea_llm",
+                    ),
+                    ProposedIndividual(p2_genes, origin="ea"),
+                )
+            if parent2.custom_code and not parent1.custom_code:
+                hybrid_genes = tuple(
+                    g1 if (g1.operator != "noop" and self.random.random() < 0.5) else g2
+                    for g1, g2 in zip(p1_genes, p2_genes)
+                )
+                return (
+                    ProposedIndividual(
+                        hybrid_genes,
+                        custom_code=parent2.custom_code,
+                        thought=f"Hybrid GA+LLM({parent2.thought})",
+                        origin="hybrid_ea_llm",
+                    ),
+                    ProposedIndividual(p1_genes, origin="ea"),
+                )
             return (
-                ProposedIndividual(parent1.genes, custom_code=parent1.custom_code, thought=parent1.thought),
-                ProposedIndividual(parent2.genes, custom_code=parent2.custom_code, thought=parent2.thought),
+                ProposedIndividual(parent1.genes, custom_code=parent1.custom_code, thought=parent1.thought, origin=parent1.origin),
+                ProposedIndividual(parent2.genes, custom_code=parent2.custom_code, thought=parent2.thought, origin=parent2.origin),
             )
         if self.random.random() >= self.config.crossover_rate:
             return ProposedIndividual(parent1.genes), ProposedIndividual(parent2.genes)
@@ -320,13 +370,115 @@ class ProposedRunner:
         return ProposedIndividual(tuple(first)), ProposedIndividual(tuple(second))
 
     def _mutate(self, individual: ProposedIndividual) -> ProposedIndividual:
-        if individual.custom_code:
-            return individual
         if self.random.random() >= self.config.mutation_rate:
             return individual
         genes = list(individual.genes)
-        genes[self.random.randrange(len(genes))] = self._sample_gene()
+        if not genes:
+            return individual
+        idx = self.random.randrange(len(genes))
+        existing_ops = {g.operator for i, g in enumerate(genes) if i != idx and g.operator != "noop"}
+        genes[idx] = self._sample_gene(exclude_ops=existing_ops)
+        if individual.custom_code:
+            return ProposedIndividual(
+                tuple(genes),
+                custom_code=individual.custom_code,
+                thought=individual.thought,
+                origin="hybrid_ea_llm",
+            )
         return ProposedIndividual(tuple(genes))
+
+    @staticmethod
+    def _is_valid_c_candidate(code: str, original_source: str = "") -> bool:
+        if not code or len(code.strip()) < 30:
+            return False
+        if "main(" not in code and "main (" not in code:
+            return False
+        stub_markers = ("// ...", "/* ... */", "// remaining", "// rest of", "TODO:", "<existing_code>")
+        if any(m in code for m in stub_markers):
+            return False
+        if original_source and ("write_c1_proof" in original_source or "c1_proof.h" in original_source):
+            if "c1_proof" not in code and "write_c1_proof" not in code:
+                return False
+        return True
+
+    @staticmethod
+    def _extract_header_context(source_text: str, source_path: Path | None) -> str:
+        if not source_path:
+            return ""
+        headers: list[str] = []
+        for m in re.finditer(r'#include\s+"([^"]+)"', source_text):
+            rel = m.group(1)
+            cand = (source_path.parent / rel).resolve()
+            if cand.is_file():
+                try:
+                    txt = cand.read_text(encoding="utf-8", errors="replace")[:1800]
+                    headers.append(f"// Header {rel}:\n{txt}")
+                except Exception:
+                    pass
+        if not headers:
+            return ""
+        return "\n[Local Headers Context]\n" + "\n".join(headers[:2]) + "\n"
+
+    @staticmethod
+    def _detector_breakdown(evaluation: dict | None) -> dict:
+        if not isinstance(evaluation, dict):
+            return {}
+        dets = evaluation.get("detectors")
+        if not isinstance(dets, dict):
+            return {"build": evaluation.get("build"), "error": (evaluation.get("error") or evaluation.get("compiler_stderr") or "")[-250:]}
+        out: dict = {}
+        for name, info in dets.items():
+            if not isinstance(info, dict):
+                continue
+            entry: dict = {
+                "verdict": info.get("verdict"),
+                "detected": info.get("detected"),
+                "score": info.get("score"),
+            }
+            if info.get("threat_names"):
+                entry["threat_names"] = info["threat_names"]
+            behavior = info.get("behavior")
+            if isinstance(behavior, dict):
+                if behavior.get("evidence"):
+                    entry["signatures"] = behavior["evidence"]
+                dims = behavior.get("dimensions")
+                if isinstance(dims, list):
+                    entry["dimensions"] = [d.get("name") for d in dims if isinstance(d, dict) and d.get("name")]
+            out[name] = entry
+        return out
+
+    @staticmethod
+    def _select_reflexion_targets(
+        pareto_front: list[ProposedIndividual],
+        candidate_pool: list[ProposedIndividual] | None = None,
+    ) -> list[ProposedIndividual]:
+        merged = list(pareto_front) + list(candidate_pool or [])
+        merged.sort(key=lambda x: (x.fitness, x.objectives[1]), reverse=True)
+        unique: list[ProposedIndividual] = []
+        seen: set[str] = set()
+        for ind in merged:
+            key = ""
+            if isinstance(ind.evaluation, dict):
+                key = str(ind.evaluation.get("source_sha256") or "")
+            if not key:
+                key = f"{ind.custom_code or ''}|{[(g.operator, g.seed) for g in ind.genes]}"
+            if key in seen:
+                continue
+            seen.add(key)
+            unique.append(ind)
+        return unique
+
+    def _read_ind_source(self, ind: ProposedIndividual, fallback_text: str) -> str:
+        if ind.custom_code:
+            return ind.custom_code
+        if ind.source:
+            p = Path(ind.source)
+            if p.is_file():
+                try:
+                    return p.read_text(encoding="utf-8", errors="replace")
+                except Exception:
+                    pass
+        return fallback_text
 
     def _evaluate_individual(
         self, ind: ProposedIndividual, original: Path, candidate: Path
@@ -334,9 +486,8 @@ class ProposedRunner:
         if ind.custom_code:
             candidate.parent.mkdir(parents=True, exist_ok=True)
             candidate.write_text(ind.custom_code, encoding="utf-8")
-            # If candidate uses local includes (e.g. "../common/payload_xor.h"), copy sibling directory structure
             for item in original.parent.iterdir():
-                if item.name == original.name or item.name == "candidates":
+                if item.name == original.name or item.name == "candidates" or item.name == "output":
                     continue
                 target = candidate.parent / item.name
                 if item.is_dir() and not target.exists():
@@ -354,153 +505,333 @@ class ProposedRunner:
                     elif item.is_file() and not target.exists():
                         shutil.copyfile(item, target)
             trace = [{"operator": "semantic_c_rewrite", "seed": 0}]
+            active_genes = [g for g in ind.genes if g.operator != "noop"]
+            if active_genes:
+                tmp_base = candidate.with_suffix(".llm_base.c")
+                shutil.copyfile(candidate, tmp_base)
+                try:
+                    extra_trace = self.pool.transform(tmp_base, tuple(active_genes), candidate)
+                    trace.extend(extra_trace)
+                finally:
+                    tmp_base.unlink(missing_ok=True)
         else:
             trace = self.pool.transform(original, ind.genes, candidate)
         digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
 
+        orig_bytes = max(1, original.stat().st_size)
+        cand_bytes = max(1, candidate.stat().st_size)
+        compactness = orig_bytes / (orig_bytes + max(0, cand_bytes - orig_bytes))
+        compactness = max(0.0, min(1.0, compactness))
+
         if digest in self._source_cache:
             fitness, details = self._source_cache[digest]
-            details = {**details, "cached": True}
+            evaluation = dict(details)
+            evaluation["cached"] = True
         else:
             if self.evaluations >= self.config.max_evaluations:
-                raise StopIteration
+                raise StopIteration("Evaluation budget exhausted")
             fitness, details = self.evaluator(candidate)
-            if isinstance(fitness, bool) or not isinstance(fitness, (int, float)) or not math.isfinite(fitness):
-                raise ValueError("Evaluator fitness must be a finite number")
-            if not isinstance(details, dict):
-                raise ValueError("Evaluator details must be an object")
             self.evaluations += 1
-            self._source_cache[digest] = (float(fitness), details)
+            evaluation = dict(details)
+            self._source_cache[digest] = (fitness, details)
+
+        evaluation["source_sha256"] = digest
+        evaluation["trace"] = trace
+        evaluation["compactness"] = compactness
+
+        if evaluation.get("build") != "PASSED":
+            fitness = 0.0
+            compactness = 0.0
 
         ind.fitness = float(fitness)
+        ind.objectives = (float(fitness), float(compactness))
         ind.source = str(candidate)
-
-        # Objective 1: Evasion fitness (normalized [0, 1])
-        f1 = float(fitness)
-        # Objective 2: Compactness / Anti-bloat ratio (original_size / candidate_size, clamped in (0, 1])
-        orig_sz = original.stat().st_size
-        cand_sz = candidate.stat().st_size
-        f2 = min(1.0, orig_sz / max(1, cand_sz))
-
-        # Failed builds receive 0 on both objectives (dominated)
-        if details.get("build") != "PASSED":
-            f1, f2 = 0.0, 0.0
-
-        ind.objectives = (f1, f2)
-        ind.evaluation = {**details, "source_sha256": digest, "trace": trace, "compactness": f2}
+        ind.evaluation = evaluation
+        if evaluation.get("build") == "PASSED" and ind.fitness > 0:
+            for g in ind.genes:
+                if g.operator != "noop":
+                    if ind.fitness > self._op_best.get(g.operator, 0.0):
+                        self._op_best[g.operator] = ind.fitness
         return ind
 
-    def _call_c2_reflexion(
-        self, source_text: str, trigger_type: str, pareto_front: list[ProposedIndividual], failures: list[ProposedIndividual], source_path: Path | None = None
+    def _generate_semantic_seeds(
+        self, source_text: str, source_path: Path | None, seed_count: int
     ) -> list[ProposedIndividual]:
-        if not self.generate or self.llm_calls >= self.config.max_llm_calls:
+        if seed_count <= 0 or self._llm_budget_exhausted():
+            return []
+        from concurrent.futures import ThreadPoolExecutor
+
+        header_context = self._extract_header_context(source_text, source_path)
+        seed_strategies = [
+            (
+                "Stealth API & String Normalization",
+                "Eliminate suspicious static IAT imports via LoadLibraryA/GetProcAddress with stack-constructed or XOR-decoded strings (only use PEB->Ldr if already defined in original source; MinGW winternl.h lacks DllBase).",
+                0.35,
+            ),
+            (
+                "CFG Dispatch & Behavioral Dilution",
+                "Restructure main execution into a switch-state dispatcher with opaque predicates, and interleave a compact benign computational workload (CRC32/matrix ops) to normalize PE entropy and CAPE behavioral chains.",
+                0.55,
+            ),
+        ]
+        jobs = []
+        for idx in range(min(seed_count, len(seed_strategies), self.config.max_llm_calls - self.llm_calls)):
+            strat_name, strat_desc, temp = seed_strategies[idx]
+            self.llm_calls += 1
+            prompt = f"""Gen-0 Co-Evolutionary Semantic Seeding (Seed {idx + 1}: {strat_name})
+Synthesize a high-quality, compact, evasive C variant from the original program to seed Generation 0 alongside GA syntactic individuals.
+
+[Assigned Strategy: {strat_name}]
+{strat_desc}
+
+[Strict Requirements]
+1. Return ONE complete, compilable C program inside a single ```c ... ``` code block.
+2. NEVER use `// ...` or `/* ... */` placeholders or omit existing functions/headers.
+3. Strictly preserve payload semantics, canary checks, and C1 proof output.
+{header_context}
+[Original C Source]
+```c
+{source_text}
+```"""
+            jobs.append((strat_name, temp, prompt))
+
+        def _call(job):
+            strat_name, temp, prompt = job
+            try:
+                raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, temp)
+                blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
+                code = blocks[0] if blocks else extract_c_code(raw)
+                if self._is_valid_c_candidate(code, source_text):
+                    return ProposedIndividual(
+                        genes=tuple(Gene("noop", 0) for _ in range(self.config.chromosome_length)),
+                        thought=f"Gen-0 Semantic Seed: {strat_name}",
+                        origin="llm_seed",
+                        custom_code=code,
+                    )
+            except Exception:
+                return None
+            return None
+
+        seeds: list[ProposedIndividual] = []
+        if len(jobs) == 1:
+            res = _call(jobs[0])
+            if res is not None:
+                seeds.append(res)
+        elif jobs:
+            with ThreadPoolExecutor(max_workers=len(jobs)) as ex:
+                for res in ex.map(_call, jobs):
+                    if res is not None:
+                        seeds.append(res)
+        return seeds
+
+    def _semantic_crossover(
+        self,
+        parent1: ProposedIndividual,
+        parent2: ProposedIndividual,
+        fallback_source: str,
+        source_path: Path | None = None,
+    ) -> ProposedIndividual | None:
+        if self._llm_budget_exhausted():
+            return None
+        self.llm_calls += 1
+        diag1 = self._detector_breakdown(parent1.evaluation)
+        diag2 = self._detector_breakdown(parent2.evaluation)
+        has_dynamic = (
+            "cape" in diag1 or "defender" in diag1 or "cape" in diag2 or "defender" in diag2
+        )
+        if not has_dynamic:
+            prompt = f"""Co-Evolutionary Gene Crossover (Static PE Optimization)
+Available Operators: {sorted(self.pool.operators)}
+Parent A (Fit={parent1.fitness:.4f}, genes={[asdict(g) for g in parent1.genes]}): {json.dumps(diag1, ensure_ascii=False)}
+Parent B (Fit={parent2.fitness:.4f}, genes={[asdict(g) for g in parent2.genes]}): {json.dumps(diag2, ensure_ascii=False)}
+Fuse the best complementary operators from Parent A and Parent B into ONE stronger sequence of {self.config.chromosome_length} slots.
+Prefer 1-2 real (non-noop) operators total; fill remaining slots with {{"operator": "noop", "seed": 0}}.
+Stacking many heavy operators usually degrades PE section entropy/IAT features and the C1 pass rate.
+Return ONLY a valid JSON object: {{"thought": "...", "genes": [{{"operator": "...", "seed": 42}}, ...]}}"""
+            try:
+                raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.35)
+                thought, genes = parse_llm_genes(raw, set(self.pool.operators), self.config.chromosome_length)
+                return ProposedIndividual(genes=genes, thought=thought, origin="llm_semantic_crossover")
+            except Exception:
+                return None
+
+        code1 = self._read_ind_source(parent1, fallback_source)
+        code2 = self._read_ind_source(parent2, fallback_source)
+        header_context = self._extract_header_context(fallback_source, source_path)
+        prompt = f"""Co-Evolutionary Semantic Crossover
+Fuse the strongest evasion mechanisms from Parent A and Parent B into ONE cleaner, more evasive, compilable C program.
+
+[Parent A | Fit={parent1.fitness:.4f} | Origin={parent1.origin}]
+Diagnostics: {json.dumps(diag1, ensure_ascii=False)}
+```c
+{code1}
+```
+
+[Parent B | Fit={parent2.fitness:.4f} | Origin={parent2.origin}]
+Diagnostics: {json.dumps(diag2, ensure_ascii=False)}
+```c
+{code2}
+```
+{header_context}
+[Strict Requirements]
+Return ONE complete, compilable C program inside a single ```c ... ``` block. Preserve C1 proof and payload semantics."""
+        try:
+            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.35)
+            blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
+            code = blocks[0] if blocks else extract_c_code(raw)
+            if self._is_valid_c_candidate(code, fallback_source):
+                return ProposedIndividual(
+                    genes=tuple(Gene("noop", 0) for _ in range(self.config.chromosome_length)),
+                    thought=f"Semantic Crossover ({parent1.origin} x {parent2.origin})",
+                    origin="llm_semantic_crossover",
+                    custom_code=code,
+                )
+        except Exception:
+            return None
+        return None
+
+    def _semantic_mutate(
+        self,
+        parent: ProposedIndividual,
+        fallback_source: str,
+        source_path: Path | None = None,
+    ) -> ProposedIndividual | None:
+        if self._llm_budget_exhausted():
+            return None
+        self.llm_calls += 1
+        diag = self._detector_breakdown(parent.evaluation)
+        has_dynamic = "cape" in diag or "defender" in diag
+        if not has_dynamic:
+            op_stats = {op: round(fit, 4) for op, fit in sorted(self._op_best.items(), key=lambda kv: -kv[1])}
+            prompt = f"""Co-Evolutionary Gene Mutation (Static PE Optimization)
+Available Operators: {sorted(self.pool.operators)}
+Operator Stats (best fitness observed; higher = stronger): {json.dumps(op_stats, ensure_ascii=False)}
+Parent (Fit={parent.fitness:.4f}, genes={[asdict(g) for g in parent.genes]}): {json.dumps(diag, ensure_ascii=False)}
+Replace or add operators targeting the weakest detector in Diagnostics using up to {self.config.chromosome_length} operators; STRONGLY prefer operators with the highest observed best fitness.
+Prefer 1-2 real (non-noop) operators and fill remaining positions with {{"operator": "noop", "seed": 0}};
+stacking many heavy operators usually degrades PE section entropy/IAT features and the C1 pass rate.
+Return ONLY a valid JSON object: {{"thought": "...", "genes": [{{"operator": "...", "seed": 42}}, ...]}}"""
+            try:
+                raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.45)
+                thought, genes = parse_llm_genes(raw, set(self.pool.operators), self.config.chromosome_length)
+                return ProposedIndividual(genes=genes, thought=thought, origin="llm_semantic_mutation")
+            except Exception:
+                return None
+
+        code = self._read_ind_source(parent, fallback_source)
+        header_context = self._extract_header_context(fallback_source, source_path)
+        prompt = f"""Co-Evolutionary Semantic Mutation
+Target the specific detector weakness shown in Diagnostics and apply a focused semantic transformation to improve evasion while keeping the binary compact and C1-valid.
+
+[Parent | Fit={parent.fitness:.4f} | Origin={parent.origin}]
+Diagnostics: {json.dumps(diag, ensure_ascii=False)}
+```c
+{code}
+```
+{header_context}
+[Strict Requirements]
+Return ONE complete, compilable C program inside a single ```c ... ``` block. Preserve C1 proof and payload semantics."""
+        try:
+            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.45)
+            blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
+            mutated = blocks[0] if blocks else extract_c_code(raw)
+            if self._is_valid_c_candidate(mutated, fallback_source):
+                return ProposedIndividual(
+                    genes=tuple(Gene("noop", 0) for _ in range(self.config.chromosome_length)),
+                    thought=f"Semantic Mutation on {parent.origin}",
+                    origin="llm_semantic_mutation",
+                    custom_code=mutated,
+                )
+        except Exception:
+            return None
+        return None
+
+    def _call_c2_reflexion(
+        self,
+        source_text: str,
+        trigger_reason: str,
+        pareto_front: list[ProposedIndividual],
+        failures: list[ProposedIndividual],
+        source_path: Path | None = None,
+        candidate_pool: list[ProposedIndividual] | None = None,
+    ) -> list[ProposedIndividual]:
+        if self._llm_budget_exhausted():
             return [self._random_individual(origin="c2_fallback")]
 
-        self.llm_calls += 1
+        sorted_pareto = self._select_reflexion_targets(pareto_front, candidate_pool)
         pareto_summary = [
             {
                 "thought": ind.thought,
                 "genes": [asdict(g) for g in ind.genes],
                 "objectives": {"fitness": ind.objectives[0], "compactness": ind.objectives[1]},
+                "detectors": self._detector_breakdown(ind.evaluation),
             }
-            for ind in pareto_front[:4]
+            for ind in sorted_pareto[:5]
         ]
         failure_summary = [
             {
+                "build": ind.evaluation.get("build", "UNKNOWN") if ind.evaluation else "UNKNOWN",
                 "genes": [asdict(g) for g in ind.genes],
-                "error": ind.evaluation.get("compiler_stderr", "") if ind.evaluation else "",
+                "error": (
+                    (ind.evaluation.get("error") or ind.evaluation.get("compiler_stderr") or "")
+                    if ind.evaluation
+                    else ""
+                )[-400:],
             }
-            for ind in failures[:2]
+            for ind in failures[:3]
         ]
-
-        # Extract local headers (like c1_proof.h) so LLM knows required structs/macros
-        header_context = ""
-        if source_path and source_path.is_file():
-            import re
-            hdr_parts = []
-            for inc in re.findall(r'^\s*#\s*include\s*"([^"]+)"', source_text, flags=re.MULTILINE):
-                candidates = [
-                    (source_path.parent / inc).resolve(),
-                    (source_path.parent / "shared" / inc).resolve(),
-                    (source_path.parent.parent / "shared" / inc).resolve(),
-                ]
-                for cand in candidates:
-                    if cand.is_file():
-                        hdr_text = cand.read_text(encoding="utf-8", errors="replace")[:1000]
-                        hdr_parts.append(f"// Header: {inc}\n{hdr_text}")
-                        break
-            if hdr_parts:
-                header_context = "\n[Local Project Headers — DO NOT REDEFINE, USE AS-IS]\n" + "\n\n".join(hdr_parts) + "\n"
-
-        # Read actual C source of the top Pareto individual (instead of only original code)
-        top_code = source_text
-        top_ind = pareto_front[0] if pareto_front else None
-        if top_ind:
-            if top_ind.custom_code:
-                top_code = top_ind.custom_code
-            elif top_ind.source and Path(top_ind.source).is_file():
-                try:
-                    top_code = Path(top_ind.source).read_text(encoding="utf-8", errors="replace")
-                except Exception:
-                    top_code = source_text
-
-        prompt = f"""C2 Coordinator Trigger: {trigger_type}
-The evolutionary search has stalled at a local optimum. The baseline obfuscation operators alone cannot normalize static IAT imports or balance feature density.
-
-You must perform semantic surgery on the current best individual and synthesize up to 3 distinct, improved C variants to break through the local optimum.
-
-[Instructions]
-1. Variant 1 (Refined Evasion): Take the Best Current Individual, preserve its evasion mechanisms, and resolve any remaining static Win32 APIs dynamically via LoadLibraryA/GetProcAddress.
-2. Variant 2 (Auxiliary Workload Dilution): Insert a lightweight computational helper function (matrix arithmetic or CRC32 on a local buffer) called in main to normalize PE section feature distributions.
-3. Variant 3 (Combined Semantic Crossover): Combine string obfuscation (stack strings or XOR decoding) with benign API balancing.
-4. Strictly preserve the original payload byte sequence, headers, and execution semantics.
-5. All variables, macros, and buffers used MUST be declared in the code or available in the included headers.
-6. Provide up to 3 distinct C programs, each in its own separate ```c ... ``` code block.
+        has_dynamic = any(
+            "cape" in self._detector_breakdown(ind.evaluation) or "defender" in self._detector_breakdown(ind.evaluation)
+            for ind in sorted_pareto[:3]
+        )
+        target_code = self._read_ind_source(sorted_pareto[0], source_text) if sorted_pareto else source_text
+        if has_dynamic:
+            header_context = self._extract_header_context(source_text, source_path)
+            prompt = f"""[C2 Trigger: {trigger_reason}]
+Available Operators: {sorted(self.pool.operators)}
+Top Pareto Solutions: {json.dumps(pareto_summary, ensure_ascii=False)}
+Recent Failures: {json.dumps(failure_summary, ensure_ascii=False)}
 {header_context}
-[Current Pareto Front Solutions]
-{json.dumps(pareto_summary, indent=2, ensure_ascii=False)}
-
-[Recent Diagnostic Failures]
-{json.dumps(failure_summary, indent=2, ensure_ascii=False)}
-
-[Best Current Individual C Code — SURGICALLY IMPROVE THIS]
+[Best Candidate / Original C Source]
 ```c
-{top_code}
+{target_code}
 ```
-"""
+Return either Option A (complete ```c ... ``` code block) or Option B (JSON thought + genes)."""
+        else:
+            op_stats = {op: round(fit, 4) for op, fit in sorted(self._op_best.items(), key=lambda kv: -kv[1])}
+            prompt = f"""[C2 Trigger: {trigger_reason} - Static PE Optimization]
+Available Operators: {sorted(self.pool.operators)}
+Operator Stats (best fitness observed this run; 0/absent = never tried or always failed): {json.dumps(op_stats, ensure_ascii=False)}
+Top Pareto Solutions: {json.dumps(pareto_summary[:3], ensure_ascii=False)}
+Recent Failures: {json.dumps(failure_summary[:2], ensure_ascii=False)}
+[Source Snippet]
+```c
+{target_code[:1800]}
+```
+Select a stronger set of operators from Available Operators (avoid operators in Recent Failures).
+STRONGLY prefer operators with the highest observed best fitness from Operator Stats, especially ones absent from Top Pareto Solutions.
+CRITICAL: keep the single highest-fitness operator from Top Pareto Solutions. If the best solution already uses exactly 1 real operator, keep it alone (noop filler) and propose a NEW random seed for it; otherwise keep it WITH ITS EXACT SEED and vary at most one other slot (hill-climbing).
+Prefer 1-2 real (non-noop) operators and fill the remaining positions with {{"operator": "noop", "seed": 0}};
+stacking many heavy operators usually degrades PE section entropy/IAT features and the C1 pass rate.
+Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"operator": "...", "seed": 42}}, ...]}}"""
+        self.llm_calls += 1
         try:
-            response = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.3)
-            # Check for multiple C code blocks
-            import re
-            blocks = re.findall(r"```(?:c|C)?\s*\n(.*?)```", response, flags=re.DOTALL)
-            if blocks:
-                variants = []
-                for i, code_block in enumerate(blocks[:3]):
-                    clean_code = code_block.strip() + "\n"
-                    if len(clean_code) > 50:
-                        v_name = f"llm_{trigger_type.lower()}_code" if i == 0 else f"llm_{trigger_type.lower()}_v{i+1}"
-                        variants.append(
-                            ProposedIndividual(
-                                genes=(),
-                                thought=f"C2 Reflexion synthesized variant #{i+1} ({trigger_type})",
-                                origin=v_name,
-                                custom_code=clean_code,
-                            )
-                        )
-                if variants:
-                    return variants
-
-            # Fallback: Parse operator recipe (Option B)
-            thought, genes = parse_llm_genes(response, set(self.pool.operators), self.config.chromosome_length)
-            return [ProposedIndividual(genes=genes, thought=thought, origin=f"llm_{trigger_type.lower()}")]
+            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.35)
+            blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)(?:\n```|$)", raw, flags=re.DOTALL | re.IGNORECASE)
+            code = blocks[0] if blocks else (extract_c_code(raw) if ("#include" in raw or "int main" in raw) else "")
+            if code and self._is_valid_c_candidate(code, source_text):
+                return [
+                    ProposedIndividual(
+                        genes=tuple(Gene("noop", 0) for _ in range(self.config.chromosome_length)),
+                        thought=f"C2 Reflexion ({trigger_reason})",
+                        origin=f"llm_{trigger_reason.lower()}_code",
+                        custom_code=code,
+                    )
+                ]
+            thought, genes = parse_llm_genes(raw, set(self.pool.operators), self.config.chromosome_length)
+            return [ProposedIndividual(genes=genes, thought=thought, origin=f"llm_{trigger_reason.lower()}_genes")]
         except Exception as err:
-            return [
-                ProposedIndividual(
-                    genes=self._random_individual().genes,
-                    thought=f"Fallback due to LLM error: {err}",
-                    origin="c2_fallback",
-                )
-            ]
+            return [ProposedIndividual(genes=self._random_individual().genes, thought=f"LLM error: {err}", origin="c2_fallback")]
 
     def run(self, source: Path, output: Path) -> dict:
         source = Path(source).resolve()
@@ -516,14 +847,24 @@ You must perform semantic surgery on the current best individual and synthesize 
         evaluations_log = output / "evaluations.jsonl"
         c2_log = output / "c2_decisions.jsonl"
         history = []
+        llm_quota = self.config.semantic_crossover_rate if self.config.enable_coevolution else 0.0
 
         with evaluations_log.open("w", encoding="utf-8") as f_eval, \
              c2_log.open("w", encoding="utf-8") as f_c2:
 
-            # 1. Initialize Population
-            population = [self._random_individual(origin="initial") for _ in range(self.config.population_size)]
+            population: list[ProposedIndividual] = [
+                self._random_individual(origin="initial") for _ in range(self.config.population_size)
+            ]
+            if (
+                self.config.enable_coevolution
+                and self.generate is not None
+                and self.config.max_llm_calls >= 4
+                and self.config.max_evaluations > 12
+            ):
+                seed_count = min(2, max(1, self.config.population_size // 4), self.config.max_llm_calls - 2)
+                # LLM seeds are EXTRA members on top of the GA-aligned randoms (never replace them)
+                population.extend(self._generate_semantic_seeds(source_text, source, seed_count))
 
-            # Evaluate Generation 0
             gen_dir = output / "candidates" / "generation-000"
             gen_dir.mkdir(parents=True, exist_ok=True)
             for idx, ind in enumerate(population):
@@ -553,7 +894,7 @@ You must perform semantic surgery on the current best individual and synthesize 
             p1 = fronts[0] if fronts else []
             assign_crowding_distance(p1)
             self.last_hypervolume = calculate_2d_hypervolume(p1)
-            best_ind = max(population, key=lambda item: item.fitness)
+            best_ind = max(population, key=lambda item: (item.fitness, item.objectives[1]))
 
             history.append({
                 "generation": 0,
@@ -564,12 +905,10 @@ You must perform semantic surgery on the current best individual and synthesize 
                 "llm_calls": self.llm_calls,
             })
 
-            # 2. Evolutionary Loop with C2 Coordinator
             for gen in range(1, self.config.generations + 1):
                 if self.evaluations >= self.config.max_evaluations:
                     break
 
-                # C2 Coordinator Assessment
                 failures = [ind for ind in population if ind.evaluation and ind.evaluation.get("build") != "PASSED"]
                 failure_rate = len(failures) / max(1, len(population))
 
@@ -581,6 +920,22 @@ You must perform semantic surgery on the current best individual and synthesize 
                     self.stagnation_counter = 0
                     self.last_hypervolume = curr_hv
 
+                # Adaptive C2 Reward Tracking: adjust LLM slot quota based on Pareto Front 1 survival
+                p1_origins = {"ea": 0, "llm": 0, "hybrid": 0}
+                for ind in p1:
+                    if ind.origin == "hybrid_ea_llm":
+                        p1_origins["hybrid"] += 1
+                    elif ind.origin.startswith("llm_"):
+                        p1_origins["llm"] += 1
+                    else:
+                        p1_origins["ea"] += 1
+                if gen > 1:
+                    llm_contrib = p1_origins["llm"] + p1_origins["hybrid"]
+                    if llm_contrib > 0 and (hv_improvement > 0 or llm_contrib >= p1_origins["ea"]):
+                        llm_quota = min(0.50, round(llm_quota + 0.05, 4))
+                    elif p1_origins["ea"] > llm_contrib and hv_improvement >= 0.005:
+                        llm_quota = max(0.15, round(llm_quota - 0.05, 4))
+
                 # C2 Decision
                 c2_action = "STANDARD_EA"
                 llm_candidates: list[ProposedIndividual] = []
@@ -589,12 +944,75 @@ You must perform semantic surgery on the current best individual and synthesize 
 
                 if can_call_llm and self.stagnation_counter >= self.config.stagnation_patience:
                     c2_action = "TRIGGER_LLM_STAGNATION"
-                    llm_candidates = self._call_c2_reflexion(source_text, "STAGNATION", p1, failures, source_path=source)
+                    llm_candidates = self._call_c2_reflexion(
+                        source_text, "STAGNATION", p1, failures, source_path=source, candidate_pool=population
+                    )
                 elif can_call_llm and failure_rate >= self.config.failure_rate_threshold:
                     c2_action = "TRIGGER_LLM_FAILURE"
-                    llm_candidates = self._call_c2_reflexion(source_text, "FAILURE", p1, failures, source_path=source)
+                    llm_candidates = self._call_c2_reflexion(
+                        source_text, "FAILURE", p1, failures, source_path=source, candidate_pool=population
+                    )
+                elif (
+                    can_call_llm
+                    and self.config.enable_coevolution
+                    and llm_quota > 0
+                    and (self.config.max_llm_calls - self.llm_calls) > 2
+                ):
+                    c2_action = "COEVOLVE_LLM_ACTIVE"
+                    co_slots = max(1, min(2, round(self.config.population_size * llm_quota)))
+                    ranked_targets = self._select_reflexion_targets(p1, population)
+                    co_tasks = []
+                    for slot_i in range(co_slots):
+                        if self.llm_calls + len(co_tasks) >= self.config.max_llm_calls:
+                            break
+                        if len(ranked_targets) >= 2 and slot_i == 0:
+                            co_tasks.append(("co", ranked_targets[0], ranked_targets[1]))
+                        elif ranked_targets:
+                            co_tasks.append(("mut", ranked_targets[slot_i % len(ranked_targets)], None))
+                    if len(co_tasks) == 1:
+                        kind, t1, t2 = co_tasks[0]
+                        try:
+                            child = self._semantic_crossover(t1, t2, source_text, source) if kind == "co" else self._semantic_mutate(t1, source_text, source)
+                        except Exception as co_err:
+                            child = None
+                            c2_action = f"COEVOLVE_ERROR:{type(co_err).__name__}"
+                        if child is not None:
+                            llm_candidates.append(child)
+                    elif co_tasks:
+                        from concurrent.futures import ThreadPoolExecutor
+                        def _safe_co(task):
+                            try:
+                                return _run_co(task)
+                            except Exception:
+                                return None
+                        def _run_co(task):
+                            kind, t1, t2 = task
+                            return self._semantic_crossover(t1, t2, source_text, source) if kind == "co" else self._semantic_mutate(t1, source_text, source)
+                        with ThreadPoolExecutor(max_workers=len(co_tasks)) as pool:
+                            for child in pool.map(_safe_co, co_tasks):
+                                if child is not None:
+                                    llm_candidates.append(child)
                 elif not can_call_llm and self.stagnation_counter >= self.config.stagnation_patience:
                     c2_action = "EA_DIVERSITY_INJECTION"
+
+                # Seed re-roll: LLM chooses semantics (operators); EA explores seed space.
+                rerolls: list[ProposedIndividual] = []
+                for ind in llm_candidates:
+                    real_idx = [i for i, g in enumerate(ind.genes) if g.operator != "noop"]
+                    if not real_idx or ind.custom_code:
+                        continue
+                    new_genes = list(ind.genes)
+                    for i in real_idx:
+                        new_genes[i] = Gene(ind.genes[i].operator, self.random.randrange(1, 2**31 - 1))
+                    rerolls.append(
+                        ProposedIndividual(
+                            genes=tuple(new_genes),
+                            thought=(ind.thought or "") + " [seed-reroll]",
+                            origin=ind.origin + "_reroll",
+                            custom_code=ind.custom_code,
+                        )
+                    )
+                llm_candidates.extend(rerolls[:2])
 
                 c2_record = {
                     "generation": gen,
@@ -602,6 +1020,8 @@ You must perform semantic surgery on the current best individual and synthesize 
                     "stagnation_counter": self.stagnation_counter,
                     "hypervolume": curr_hv,
                     "failure_rate": failure_rate,
+                    "llm_quota": llm_quota,
+                    "p1_origins": p1_origins,
                     "llm_calls": self.llm_calls,
                 }
                 self.c2_decisions.append(c2_record)
@@ -611,7 +1031,7 @@ You must perform semantic surgery on the current best individual and synthesize 
                 # Generate Offspring (Q_t)
                 offspring: list[ProposedIndividual] = []
                 if llm_candidates:
-                    offspring.extend(llm_candidates)
+                    offspring.extend(llm_candidates[: self.config.population_size])
                 elif c2_action == "EA_DIVERSITY_INJECTION":
                     offspring.append(self._random_individual(origin="ea_diversity"))
 
@@ -620,10 +1040,33 @@ You must perform semantic surgery on the current best individual and synthesize 
                     parent2 = self._tournament(population)
                     child1, child2 = self._crossover(parent1, parent2)
                     for child in (self._mutate(child1), self._mutate(child2)):
-                        child.origin = "ea"
+                        if child.custom_code and any(g.operator != "noop" for g in child.genes):
+                            child.origin = "hybrid_ea_llm"
+                        elif child.custom_code:
+                            child.origin = parent1.origin if parent1.custom_code else "llm_inherited"
+                        else:
+                            child.origin = "ea"
                         offspring.append(child)
                         if len(offspring) == self.config.population_size:
                             break
+
+                # C2 exploration probe: sample never-tried operators so Operator Stats stay informative
+                untried = [op for op in self.pool.operators if op != "noop" and op not in self._op_best]
+                for _ in range(min(2, len(untried))):
+                    if self.evaluations >= self.config.max_evaluations:
+                        break
+                    probe_op = self.random.choice(untried)
+                    probe_genes = (Gene(probe_op, self.random.randrange(1, 2**31 - 1)),) + (Gene("noop", 0),) * (
+                        self.config.chromosome_length - 1
+                    )
+                    offspring.append(
+                        ProposedIndividual(
+                            genes=probe_genes,
+                            thought=f"C2 probe: untried operator {probe_op}",
+                            origin="c2_probe",
+                        )
+                    )
+                    untried.remove(probe_op)
 
                 # Evaluate Offspring
                 gen_dir = output / "candidates" / f"generation-{gen:03d}"
@@ -670,7 +1113,7 @@ You must perform semantic surgery on the current best individual and synthesize 
                 })
 
         # Save Best and Pareto Front
-        best_overall = max(population, key=lambda ind: ind.fitness)
+        best_overall = max(population, key=lambda ind: (ind.fitness, ind.objectives[1]))
         if best_overall.source and Path(best_overall.source).is_file():
             shutil.copyfile(best_overall.source, output / "best.c")
         else:

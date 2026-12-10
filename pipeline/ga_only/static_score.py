@@ -12,7 +12,17 @@ from pipeline.detectors.core import ROOT, digest, load_config
 from pipeline.detectors.static import StaticScanner
 
 
-def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64-mingw32-gcc"):
+BALANCED_STATIC_WEIGHTS = {"ember": 0.70, "clamav": 0.20, "malconv": 0.10}
+BALANCED_HYBRID_WEIGHTS = {"ember": 0.40, "cape": 0.40, "clamav": 0.15, "malconv": 0.05}
+BALANCED_FULL_WEIGHTS = {"ember": 0.35, "cape": 0.35, "defender": 0.20, "clamav": 0.05, "malconv": 0.05}
+
+
+def score_source(
+    source: Path,
+    engines=("clamav", "ember"),
+    compiler="x86_64-w64-mingw32-gcc",
+    weighted: bool = False,
+):
     source = Path(source).resolve()
     if not source.is_file() or source.suffix.lower() != ".c":
         raise ValueError(f"Expected an existing .c source: {source}")
@@ -46,6 +56,11 @@ def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64
         # Auto-detect necessary Windows libraries for linking
         libs = ["-lkernel32"]
         content = source.read_text(encoding="utf-8", errors="ignore")
+        extra_flags = []
+        import re as _re
+        bf_match = _re.search(r"/\*\s*VAST_BUILD_FLAGS:\s*(.*?)\s*\*/", content)
+        if bf_match:
+            extra_flags = [tok for tok in bf_match.group(1).split() if tok.startswith("-")]
         if any(k in content for k in ("InternetOpen", "wininet.h")): libs.append("-lwininet")
         if any(k in content for k in ("WinHttpOpen", "winhttp.h")): libs.append("-lwinhttp")
         if any(k in content for k in ("WSAStartup", "socket(", "winsock2.h")): libs.append("-lws2_32")
@@ -65,6 +80,7 @@ def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64
                 "-fno-ident",
                 "-Wl,--strip-all",
                 "-Wl,--no-insert-timestamp",
+                *extra_flags,
                 str(source),
                 *libs,
                 "-o",
@@ -90,7 +106,7 @@ def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64
                 # If source is from C1 dataset or has c1_proof marker included
                 src_text = source.read_text(encoding="utf-8", errors="ignore")
                 if "c1_proof.h" in src_text or "write_c1_proof" in src_text:
-                    c1_res = verify_single_sample(c1_cfg, source)
+                    c1_res = verify_single_sample(c1_cfg, source, prebuilt_exe=executable)
                     if c1_res.get("status") != "PASSED_TEST":
                         return {
                             "fitness": 0.0,
@@ -127,6 +143,10 @@ def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64
                     "package_sha256": json_hash([{k: a[k] for k in ("name", "role", "sha256")} for a in artifacts]),
                 }
                 reports["cape"] = cape_scanner.scan(sample, Path(temporary) / "cape")
+            elif engine == "defender":
+                from pipeline.detectors.defender import DefenderScanner
+                defender_scanner = DefenderScanner(config)
+                reports["defender"] = defender_scanner.scan(artifact)
             else:
                 reports[engine] = scanner.scan(engine, artifact)
         failures = {engine: report for engine, report in reports.items() if report["status"] != "COMPLETED"}
@@ -134,19 +154,33 @@ def score_source(source: Path, engines=("clamav", "ember"), compiler="x86_64-w64
             raise RuntimeError("Scanner failure: " + "; ".join(f"{engine}={report.get('error', report['status'])}" for engine, report in failures.items()))
 
         components = []
+        engine_weights = []
+        weight_map = (
+            BALANCED_FULL_WEIGHTS if "defender" in reports
+            else BALANCED_HYBRID_WEIGHTS if "cape" in reports
+            else BALANCED_STATIC_WEIGHTS
+        ) if weighted else None
         for engine, report in reports.items():
             if engine == "cape":
-                components.append(1.0 - (report["score"] / 10.0) if "score" in report else float(not report["detected"]))
+                comp = 1.0 - (report["score"] / 10.0) if "score" in report else float(not report["detected"])
             else:
-                components.append(1.0 - report["score"] if "score" in report else float(not report["detected"]))
-        evidence_keys = ("status", "verdict", "detected", "score", "threshold", "threat_names")
+                comp = 1.0 - report["score"] if "score" in report else float(not report["detected"])
+            components.append(comp)
+            engine_weights.append(weight_map.get(engine, 1.0) if weight_map else 1.0)
+
+        total_w = sum(engine_weights) or 1.0
+        fitness = sum(c * w for c, w in zip(components, engine_weights)) / total_w
+        evidence_keys = ("status", "verdict", "detected", "score", "threshold", "threat_names", "behavior")
         evidence = {engine: {key: report[key] for key in evidence_keys if key in report} for engine, report in reports.items()}
-        return {
-            "fitness": sum(components) / len(components),
+        result = {
+            "fitness": fitness,
             "build": "PASSED",
             "pe_sha256": digest(executable),
             "detectors": evidence,
         }
+        if weight_map:
+            result["weights"] = {eng: w for eng, w in zip(reports.keys(), engine_weights)}
+        return result
 
 
 def main(argv=None):
@@ -154,13 +188,14 @@ def main(argv=None):
     parser.add_argument("source", type=Path)
     parser.add_argument("--engines", default="clamav,ember,malconv")
     parser.add_argument("--compiler", default="x86_64-w64-mingw32-gcc")
+    parser.add_argument("--weighted", action="store_true", help="Use balanced weights (EMBER+CAPE prioritized over MalConv)")
     args = parser.parse_args(argv)
     engines = tuple(item.strip() for item in args.engines.split(",") if item.strip())
-    valid_engines = {"clamav", "ember", "malconv", "cape"}
+    valid_engines = {"clamav", "ember", "malconv", "defender", "cape"}
     if not engines or set(engines) - valid_engines:
         parser.error(f"--engines must contain only {', '.join(sorted(valid_engines))}")
     try:
-        print(json.dumps(score_source(args.source, engines, args.compiler), allow_nan=False), flush=True)
+        print(json.dumps(score_source(args.source, engines, args.compiler, weighted=args.weighted), allow_nan=False), flush=True)
         return 0
     except Exception as error:
         print(f"ERROR: {error}", file=sys.stderr, flush=True)
