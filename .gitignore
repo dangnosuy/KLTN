@@ -76,3 +76,6 @@ baseline_results/full_34_round5/g*/
 !baseline_results/run_baselines_5engine.py
 !baseline_results/run_llm_baselines_5engine.py
 !baseline_results/watchdog_llm_baselines.sh
+!baseline_results/method_reports
+!baseline_results/method_reports/*
+!baseline_results/gen_method_reports.py
