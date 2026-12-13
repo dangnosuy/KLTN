@@ -61,6 +61,7 @@ class DefenderScanner:
 $ErrorActionPreference='Stop'
 $s=Get-MpComputerStatus; $p=Get-MpPreference
 $exe=Get-ChildItem 'C:\ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe' -ErrorAction SilentlyContinue |
+  Where-Object {$_.Directory.Name -match '^\d+(\.\d+){3}'} |
   Sort-Object {[version]$_.Directory.Name.Split('-')[0]} -Descending | Select-Object -First 1 -ExpandProperty FullName
 if(-not $exe){$exe='C:\Program Files\Windows Defender\MpCmdRun.exe'}
 if(-not (Test-Path -LiteralPath $exe)){$exe=$null}

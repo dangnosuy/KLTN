@@ -29,8 +29,8 @@ POOL = ROOT / "pipeline/mutators/native_pool.json"
 BASE_OUT = ROOT / "baseline_results/full_baseline_rebenchmark"
 BASE_OUT.mkdir(parents=True, exist_ok=True)
 
-MODEL = "cf/@cf/qwen/qwen3.8-27b"
-BASE_URL = "http://127.0.0.1:20128/v1"
+MODEL = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"
+BASE_URL = "http://100.116.215.48:9931/v1"
 
 SAMPLES = [
     {

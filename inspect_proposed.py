@@ -66,18 +66,23 @@ def format_score(res: dict) -> str:
         m_det = dets["malconv"].get("detected", False)
         m_score = dets["malconv"].get("score", 1.0)
         parts.append(f"MalConv: {RED+'DETECTED'+RESET if m_det else GREEN+'CLEAN'+RESET} ({m_score:.4f})")
-    
+    if "cape" in dets:
+        k_det = dets["cape"].get("detected", False)
+        k_score = dets["cape"].get("score", 0.0)
+        parts.append(f"CAPE: {RED+'DETECTED'+RESET if k_det else GREEN+'CLEAN'+RESET} ({k_score:.1f}/10)")
+
     status_str = f"{GREEN}PASSED{RESET}" if build == "PASSED" else f"{RED}{build}{RESET}"
     return f"Build: {status_str} | Fitness: {YELLOW}{fit:.4f}{RESET} | {' | '.join(parts)}"
 
 def main():
     parser = argparse.ArgumentParser(description="Live Step-by-Step Proposed Pipeline Inspector")
     parser.add_argument("source", type=Path, help="Đường dẫn file .c cần tối ưu")
-    parser.add_argument("--engines", default="clamav,ember,malconv", help="Các engine thẩm định (clamav,ember,malconv)")
+    parser.add_argument("--engines", default="clamav,ember,malconv,cape", help="Các engine thẩm định (mặc định: clamav,ember,malconv,cape)")
     parser.add_argument("--pop", type=int, default=4, help="Kích thước quần thể (population size)")
     parser.add_argument("--gen", type=int, default=2, help="Số thế hệ tiến hóa (generations)")
-    parser.add_argument("--model", default="cf/@cf/qwen/qwen3.8-27b", help="Mô hình LLM Reflexion")
-    parser.add_argument("--base-url", default="http://127.0.0.1:20128/v1", help="API base URL")
+    parser.add_argument("--model", default="unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M", help="Mô hình LLM Reflexion")
+    parser.add_argument("--base-url", default="http://100.116.215.48:9931/v1", help="API base URL")
+    parser.add_argument("--pool", choices=("vast", "native"), default="vast", help="Bộ operator pool (vast=24 toán tử AST/source mới, native=10 toán tử cũ)")
     args = parser.parse_args()
 
     src = args.source.resolve()
@@ -94,6 +99,7 @@ def main():
     # Import trực tiếp các module lõi từ pipeline
     from pipeline.ga_only.static_score import score_source
     from pipeline.mutators.pool import NativePool
+    from pipeline.mutators.vast_pool import VastOperatorPool
     from pipeline.single_agent.openai_compatible import OpenAICompatibleClient
     from pipeline.proposed.algorithm import (
         ProposedConfig,
@@ -103,8 +109,11 @@ def main():
         calculate_2d_hypervolume
     )
 
-    pool_path = ROOT / "pipeline/mutators/native_pool.json"
-    pool = NativePool.load(pool_path)
+    if args.pool == "vast":
+        pool = VastOperatorPool()
+    else:
+        pool_path = ROOT / "pipeline/mutators/native_pool.json"
+        pool = NativePool.load(pool_path)
     engines_tuple = tuple(e.strip() for e in args.engines.split(",") if e.strip())
 
     # --------------------------------------------------------------------------
@@ -116,12 +125,13 @@ def main():
     print(f"  * Đang gửi vào compiler MinGW x86_64 và quét qua: {', '.join(engines_tuple)}...")
 
     t0 = time.time()
-    orig_eval = score_source(src, engines=engines_tuple)
+    orig_eval = score_source(src, engines=engines_tuple, weighted=True)
     orig_time = time.time() - t0
 
     print(f"  --> {format_score(orig_eval)} (Thời gian: {orig_time:.2f}s)")
     orig_fitness = orig_eval.get("fitness", 0.0)
     orig_ember = orig_eval.get("detectors", {}).get("ember", {}).get("score", 1.0)
+    orig_cape = orig_eval.get("detectors", {}).get("cape", {}).get("score")
 
     # --------------------------------------------------------------------------
     # BƯỚC 2: Cấu hình Khung tối ưu NSGA-II & C2
@@ -131,18 +141,23 @@ def main():
     print(f"  * Kích thước quần thể (Population Size): {args.pop} cá thể")
     print(f"  * Số thế hệ tối đa (Generations): {args.gen}")
     print(f"  * Độ dài nhiễm sắc thể (Chromosome Length): 4 gen/cá thể")
+    if "cape" in engines_tuple:
+        print(f"  * Trọng số Fitness (Tĩnh + Động): EMBER=40% | CAPE=40% | ClamAV=15% | MalConv=5%")
+    else:
+        print(f"  * Trọng số Fitness (Tĩnh): EMBER=70% | ClamAV=20% | MalConv=10%")
     print(f"  * LLM Reflexion Agent: {args.model} qua {args.base_url}")
 
-    llm_client = OpenAICompatibleClient(args.model, args.base_url)
+    llm_client = OpenAICompatibleClient(args.model, args.base_url, timeout=90, max_tokens=4096)
     t_size = min(3, args.pop)
     config = ProposedConfig(
         population_size=args.pop,
         generations=args.gen,
         tournament_size=t_size,
         chromosome_length=4,
-        stagnation_patience=1,
-        max_llm_calls=2,
-        max_evaluations=args.pop * (args.gen + 1),
+        stagnation_patience=2,
+        failure_rate_threshold=0.85,
+        max_llm_calls=999,
+        max_evaluations=args.pop * (args.gen + 1) + 10,
         seed=42
     )
 
@@ -150,7 +165,9 @@ def main():
     def wrapped_evaluator(cand_path: Path):
         nonlocal eval_counter
         eval_counter += 1
-        res = score_source(cand_path, engines=engines_tuple)
+        t_eval = time.time()
+        res = score_source(cand_path, engines=engines_tuple, weighted=True)
+        print(f"    [{CYAN}Eval #{eval_counter:02d}{RESET}] {cand_path.parent.name}/{cand_path.name} ({time.time()-t_eval:.1f}s) -> {format_score(res)}", flush=True)
         return res.get("fitness", 0.0), res
 
     runner = ProposedRunner(
@@ -161,151 +178,76 @@ def main():
     )
 
     # --------------------------------------------------------------------------
-    # BƯỚC 3: Vòng lặp tiến hóa từng thế hệ
+    # BƯỚC 3: Thực thi Co-Evolutionary ProposedRunner.run()
     # --------------------------------------------------------------------------
-    section(3, "BẮT ĐẦU VÒNG LẶP TIẾN HÓA & QUAN SÁT TỪNG CÁ THỂ")
-    
-    shutil.copyfile(src, out_dir / "original.c")
-    source_text = src.read_text(encoding="utf-8", errors="replace")
+    section(3, "THỰC THI PROPOSED PIPELINE (CO-EVOLUTIONARY GA x LLM + C2)")
+    result = runner.run(src, out_dir)
 
-    # THẾ HỆ 0 (Khởi tạo)
-    sub_box(f"THẾ HỆ 0 (Khởi tạo Quần thể ban đầu - {args.pop} cá thể)")
-    population = [runner._random_individual(origin="initial") for _ in range(config.population_size)]
-    gen0_dir = out_dir / "candidates" / "generation-000"
-    gen0_dir.mkdir(parents=True, exist_ok=True)
+    evaluations_log = Path(result["evaluations_file"])
+    c2_log = Path(result["c2_file"])
+    eval_records = [json.loads(line) for line in evaluations_log.read_text(encoding="utf-8").splitlines() if line.strip()]
+    c2_records = [json.loads(line) for line in c2_log.read_text(encoding="utf-8").splitlines() if line.strip()]
+    c2_by_gen = {rec["generation"]: rec for rec in c2_records}
 
-    for idx, ind in enumerate(population):
-        cand_c = gen0_dir / f"candidate-{idx:03d}.c"
-        runner._evaluate_individual(ind, src, cand_c)
-        op_list = [g.operator for g in ind.genes if g.operator != "noop"]
-        op_str = f"[{', '.join(op_list)}]" if op_list else "[noop/giữ nguyên]"
-        
-        f1, f2 = ind.objectives
-        print(f"  [{CYAN}Cá thể 0-{idx:02d}{RESET}] Nguồn gốc: {ind.origin:8s} | Chuỗi gen: {YELLOW}{op_str:<32}{RESET}")
-        print(f"      File sinh ra: {cand_c.name} ({cand_c.stat().st_size} bytes)")
-        print(f"      Chấm điểm   : {format_score(ind.evaluation)}")
-        print(f"      Mục tiêu    : f1 (Né detector) = {BOLD}{f1:.4f}{RESET} | f2 (Độ gọn Compactness) = {BOLD}{f2:.4f}{RESET}\n")
-
-    # Đánh giá Pareto Front thế hệ 0
-    fronts = fast_non_dominated_sort(population)
-    assign_crowding_distance(fronts[0])
-    hv0 = calculate_2d_hypervolume(fronts[0])
-    runner.last_hypervolume = hv0
-    print(f"  {BOLD}>> Tổng kết Thế hệ 0:{RESET} Hypervolume (HV) = {CYAN}{hv0:.4f}{RESET} | Số nghiệm không bị trội (Rank 1): {len(fronts[0])}/{len(population)}")
-
-    # CÁC THẾ HỆ TIẾP THEO
-    for gen in range(1, config.generations + 1):
-        sub_box(f"THẾ HỆ {gen}: ĐIỀU PHỐI C2 + TẠO CON LAI (OFFSPRING)")
-
-        # 1. C2 Coordinator Kiểm tra
-        failures = [ind for ind in population if ind.evaluation and ind.evaluation.get("build") != "PASSED"]
-        fail_rate = len(failures) / max(1, len(population))
-        curr_hv = calculate_2d_hypervolume(fronts[0])
-        hv_diff = curr_hv - runner.last_hypervolume
-
-        print(f"  [C2 Monitor] Hypervolume hiện tại = {curr_hv:.4f} (ΔHV = {hv_diff:+.4f}) | Tỷ lệ cá thể lỗi = {fail_rate*100:.1f}%")
-
-        if hv_diff < 0.005:
-            runner.stagnation_counter += 1
-            print(f"  {YELLOW}[C2 Alert] Phát hiện đình trệ (Stagnation Count = {runner.stagnation_counter}/{config.stagnation_patience})! Quần thể đang kẹt local optima.{RESET}")
-        else:
-            runner.stagnation_counter = 0
-            runner.last_hypervolume = curr_hv
-
-        c2_action = "STANDARD_EA"
-        llm_candidates = []
-        can_call_llm = (runner.llm_calls < config.max_llm_calls)
-
-        if can_call_llm and runner.stagnation_counter >= config.stagnation_patience:
-            c2_action = "TRIGGER_LLM_STAGNATION"
-            print(f"  {MAGENTA}{BOLD}[C2 Action] KÍCH HOẠT LLM REFLEXION (PHẪU THUẬT TOP PARETO)! Gửi prompt...{RESET}")
-            t_llm = time.time()
-            llm_candidates = runner._call_c2_reflexion(source_text, "STAGNATION", fronts[0], failures, source_path=src)
-            print(f"  {GREEN}[+] LLM phản hồi sau {time.time()-t_llm:.1f}s | Sinh {len(llm_candidates)} biến thể nâng cấp!{RESET}")
-            for i, cand in enumerate(llm_candidates):
-                print(f"      - Biến thể #{i+1}: Nguồn {cand.origin} | Suy ngẫm: {cand.thought[:60]}...")
-        elif can_call_llm and fail_rate >= config.failure_rate_threshold:
-            c2_action = "TRIGGER_LLM_FAILURE"
-            print(f"  {MAGENTA}{BOLD}[C2 Action] KÍCH HOẠT LLM REFLEXION DO TỶ LỆ LỖI CAO ({fail_rate*100:.1f}%)!{RESET}")
-            t_llm = time.time()
-            llm_candidates = runner._call_c2_reflexion(source_text, "FAILURE", fronts[0], failures, source_path=src)
-            print(f"  {GREEN}[+] LLM phản hồi sau {time.time()-t_llm:.1f}s | Sinh {len(llm_candidates)} biến thể nâng cấp!{RESET}")
-        else:
-            print(f"  {GREEN}[C2 Action] Tiếp tục giải thuật di truyền tiêu chuẩn (STANDARD_EA - Tốn 0 Token).{RESET}")
-
-        # 2. Sinh tập cá thể con (Offspring Q_t)
-        offspring = []
-        if llm_candidates:
-            offspring.extend(llm_candidates)
-
-        while len(offspring) < config.population_size:
-            p1 = runner._tournament(population)
-            p2 = runner._tournament(population)
-            c1, c2 = runner._crossover(p1, p2)
-            for child in (runner._mutate(c1), runner._mutate(c2)):
-                child.origin = "ea"
-                offspring.append(child)
-                if len(offspring) == config.population_size:
-                    break
-
-        # 3. Đánh giá tập cá thể con
-        gen_dir = out_dir / "candidates" / f"generation-{gen:03d}"
-        gen_dir.mkdir(parents=True, exist_ok=True)
-        print(f"\n  * Đánh giá {len(offspring)} cá thể con mới sinh:")
-        for idx, ind in enumerate(offspring):
-            cand_c = gen_dir / f"candidate-{idx:03d}.c"
-            runner._evaluate_individual(ind, src, cand_c)
-            op_list = [g.operator for g in ind.genes if g.operator != "noop"]
-            op_str = f"[{', '.join(op_list)}]" if op_list else "[Custom/LLM Rewrite]"
-            f1, f2 = ind.objectives
-            print(f"    [{CYAN}Con {gen}-{idx:02d}{RESET}] Nguồn: {ind.origin:15s} | Gen: {YELLOW}{op_str:<30}{RESET}")
-            print(f"        Chấm điểm: {format_score(ind.evaluation)}")
-            print(f"        Mục tiêu : f1 = {BOLD}{f1:.4f}{RESET} | f2 = {BOLD}{f2:.4f}{RESET}")
-
-        # 4. Chọn lọc tự nhiên NSGA-II: Ghép P_t + Q_t (2N) -> Lọc N cá thể
-        from pipeline.proposed.algorithm import environmental_selection
-        combined = population + offspring
-        print(f"\n  * Chọn lọc môi trường (Environmental Selection): Ghép {len(population)} cha mẹ + {len(offspring)} con ({len(combined)} cá thể) -> Lọc {config.population_size} cá thể sống sót.")
-        population = environmental_selection(combined, config.population_size)
-        fronts = fast_non_dominated_sort(population)
-        assign_crowding_distance(fronts[0])
-        best_in_gen = max(population, key=lambda item: item.fitness)
-        print(f"  {BOLD}>> Kết thúc Thế hệ {gen}:{RESET} Cá thể tốt nhất gen có Fitness = {GREEN}{best_in_gen.fitness:.4f}{RESET} (Nguồn: {best_in_gen.origin})")
+    for h in result.get("history", []):
+        g = h["generation"]
+        sub_box(f"TỔNG KẾT THẾ HỆ {g}")
+        if g in c2_by_gen:
+            c2 = c2_by_gen[g]
+            print(f"  [C2 Decision] Action={MAGENTA}{c2['action']}{RESET} | Quota={c2.get('llm_quota')} | P1={c2.get('p1_origins')} | Stag={c2['stagnation_counter']} | LLM_calls={c2['llm_calls']}")
+        gen_recs = [r for r in eval_records if r["generation"] == g]
+        for r in gen_recs:
+            ops = [gene["operator"] for gene in r["genes"] if gene["operator"] != "noop"]
+            op_str = f"[{', '.join(ops)}]" if ops else "[Custom/LLM]"
+            f1, f2 = r["objectives"]
+            print(f"    - Cand {g}-{r['candidate']:02d} | {r['origin']:22s} | {op_str:<28} | f1={f1:.4f}, f2={f2:.4f}")
+        print(f"  {BOLD}>> HV={h['hypervolume']:.4f} | BestFit={h['best_fitness']:.4f} | Pareto={h['pareto_count']} | Evals={h['evaluations']} | LLM={h['llm_calls']}{RESET}")
 
     # --------------------------------------------------------------------------
     # BƯỚC 4: Tổng kết & Xuất tệp biến thể tối ưu (best.c)
     # --------------------------------------------------------------------------
     section(4, "KẾT QUẢ TỐI ƯU HÓA CUỐI CÙNG & TỆP BIẾN THỂ (best.c)")
-    best_overall = max(population, key=lambda ind: ind.fitness)
-    best_c_path = out_dir / "best.c"
-    if best_overall.source and Path(best_overall.source).is_file():
-        shutil.copyfile(best_overall.source, best_c_path)
-    else:
-        shutil.copyfile(src, best_c_path)
+    best_c_path = Path(result["best_source"])
+    best_origin = result["best_origin"]
 
     # Chấm điểm độc lập lại best.c
-    final_eval = score_source(best_c_path, engines=engines_tuple)
+    final_eval = score_source(best_c_path, engines=engines_tuple, weighted=True)
     f_final = final_eval.get("fitness", 0.0)
     e_final = final_eval.get("detectors", {}).get("ember", {}).get("score", 1.0)
+    c_final = final_eval.get("detectors", {}).get("cape", {}).get("score")
     d_fit = f_final - orig_fitness
     d_emb = e_final - orig_ember
 
+    result["best_evaluation"] = final_eval
+    (out_dir / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
     print(f"  * Tệp biến thể tốt nhất : {best_c_path}")
-    print(f"  * Nguồn gốc nghiệm (Origin): {BOLD}{CYAN}{best_overall.origin}{RESET}")
+    print(f"  * Nguồn gốc nghiệm (Origin): {BOLD}{CYAN}{best_origin}{RESET}")
     print(f"  * Điểm số kiểm chứng lại: {format_score(final_eval)}\n")
 
     print(f"  {BOLD}BẢNG SO SÁNH TRƯỚC VÀ SAU KHI QUA PROPOSED PIPELINE:{RESET}")
-    print(f"  ┌─────────────────────┬──────────────┬──────────────┬────────────────┐")
-    print(f"  │ Chỉ số              │ Ban đầu      │ Biến thể mới │ Độ dịch chuyển │")
-    print(f"  ├─────────────────────┼──────────────┼──────────────┼────────────────┤")
+    print(f"  ┌──────────────────────┬──────────────┬──────────────┬────────────────┐")
+    print(f"  │ Chỉ số               │ Ban đầu      │ Biến thể mới │ Độ dịch chuyển │")
+    print(f"  ├──────────────────────┼──────────────┼──────────────┼────────────────┤")
     fit_color = GREEN if d_fit > 0 else (RED if d_fit < 0 else GRAY)
     emb_color = GREEN if d_emb < 0 else (RED if d_emb > 0 else GRAY)
-    print(f"  │ Overall Fitness     │ {orig_fitness:12.4f} │ {f_final:12.4f} │ {fit_color}{d_fit:+14.4f}{RESET} │")
-    print(f"  │ Điểm bất thường EMBER│ {orig_ember:12.4f} │ {e_final:12.4f} │ {emb_color}{d_emb:+14.4f}{RESET} │")
+    print(f"  │ Overall Fitness (W)  │ {orig_fitness:12.4f} │ {f_final:12.4f} │ {fit_color}{d_fit:+14.4f}{RESET} │")
+    print(f"  │ EMBER Anomaly        │ {orig_ember:12.4f} │ {e_final:12.4f} │ {emb_color}{d_emb:+14.4f}{RESET} │")
+    if orig_cape is not None and c_final is not None:
+        d_cape = c_final - orig_cape
+        cape_color = GREEN if d_cape < 0 else (RED if d_cape > 0 else GRAY)
+        print(f"  │ CAPE Dynamic (/10)   │ {orig_cape:12.2f} │ {c_final:12.2f} │ {cape_color}{d_cape:+14.2f}{RESET} │")
+    orig_mal = orig_eval.get("detectors", {}).get("malconv", {}).get("score")
+    mal_final = final_eval.get("detectors", {}).get("malconv", {}).get("score")
+    if orig_mal is not None and mal_final is not None:
+        print(f"  │ MalConv Score        │ {orig_mal:12.4f} │ {mal_final:12.4f} │ {mal_final-orig_mal:+14.4f} │")
+    orig_clam = "DETECTED" if orig_eval.get("detectors", {}).get("clamav", {}).get("detected") else "CLEAN"
+    clam_final = "DETECTED" if final_eval.get("detectors", {}).get("clamav", {}).get("detected") else "CLEAN"
+    print(f"  │ ClamAV Verdict       │ {orig_clam:>12s} │ {clam_final:>12s} │ {'-':>14s} │")
     orig_sz = src.stat().st_size
     new_sz = best_c_path.stat().st_size
-    print(f"  │ Kích thước file (B) │ {orig_sz:12d} │ {new_sz:12d} │ {new_sz/orig_sz:13.2f}x │")
-    print(f"  └─────────────────────┴──────────────┴──────────────┴────────────────┘")
+    print(f"  │ Kích thước file (B)  │ {orig_sz:12d} │ {new_sz:12d} │ {new_sz/orig_sz:13.2f}x │")
+    print(f"  └──────────────────────┴──────────────┴──────────────┴────────────────┘")
 
     banner(f"HOÀN THÀNH KIỂM CHỨNG! TẤT CẢ FILE LƯU TẠI: {out_dir}/")
 

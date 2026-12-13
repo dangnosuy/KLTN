@@ -126,8 +126,10 @@ def verify_proof_content(proof_text: str, expected_sample_id: str, run_start: in
         return False, f"Malformed signature format: '{last_line}' (expected 4 pipe-delimited fields)"
 
     sid, tech, ts_str, checksum_hex = parts
-    # In GA optimization runs, candidates are named candidate-001.c etc., but their proof retains original sample_id
-    if sid != expected_sample_id and not (expected_sample_id.startswith("candidate-") or expected_sample_id == "best"):
+    # In optimization runs, candidates are named candidate-001.c / attempt-000.c / best.c, retaining original sample_id
+    if sid != expected_sample_id and not (
+        expected_sample_id.startswith(("candidate-", "attempt-")) or expected_sample_id in ("best", "final")
+    ):
         return False, f"Sample ID mismatch: expected '{expected_sample_id}', got '{sid}'"
 
     try:
@@ -161,7 +163,7 @@ def get_libraries_for_sample(sample_id: str) -> List[str]:
     grp = sample_id.split("_")[0]
     return LIB_MAPPING.get(grp, ["-lkernel32"])
 
-def verify_single_sample(cfg: VMConfig, c_file: Path) -> dict[str, Any]:
+def verify_single_sample(cfg: VMConfig, c_file: Path, prebuilt_exe: Path | None = None) -> dict[str, Any]:
     sample_id = c_file.stem
     result = {
         "sample_id": sample_id,
@@ -179,36 +181,38 @@ def verify_single_sample(cfg: VMConfig, c_file: Path) -> dict[str, Any]:
     if local_proof.exists():
         local_proof.unlink()
 
-    # --- 1. MIN-GW CROSS COMPILATION ---
-    t0_compile = time.perf_counter()
-    libs = get_libraries_for_sample(sample_id)
-    shared_inc = DATASET_DIR / "shared"
-    
-    # Handle g2_02 pair if needed
-    src_files = [str(c_file)]
     if sample_id == "injector" and "g2_02" in str(c_file):
         sample_id = "g2_02_dll_search_order"
 
-    compile_cmd = [
-        "x86_64-w64-mingw32-gcc",
-        "-O2",
-        f"-I{shared_inc}",
-        *src_files,
-        "-o", str(local_exe),
-        *libs
-    ]
+    if prebuilt_exe is not None and Path(prebuilt_exe).is_file():
+        shutil.copyfile(prebuilt_exe, local_exe)
+    else:
+        # --- 1. MIN-GW CROSS COMPILATION ---
+        t0_compile = time.perf_counter()
+        libs = get_libraries_for_sample(sample_id)
+        shared_inc = DATASET_DIR / "shared"
+        src_files = [str(c_file)]
 
-    try:
-        c_proc = subprocess.run(compile_cmd, capture_output=True, text=True, timeout=15)
-        result["compile_ms"] = int((time.perf_counter() - t0_compile) * 1000)
-        if c_proc.returncode != 0 or not local_exe.is_file():
+        compile_cmd = [
+            "x86_64-w64-mingw32-gcc",
+            "-O2",
+            f"-I{shared_inc}",
+            *src_files,
+            "-o", str(local_exe),
+            *libs
+        ]
+
+        try:
+            c_proc = subprocess.run(compile_cmd, capture_output=True, text=True, timeout=15)
+            result["compile_ms"] = int((time.perf_counter() - t0_compile) * 1000)
+            if c_proc.returncode != 0 or not local_exe.is_file():
+                result["status"] = "BUILD_FAIL"
+                result["details"] = c_proc.stderr.strip() or c_proc.stdout.strip()
+                return result
+        except Exception as e:
             result["status"] = "BUILD_FAIL"
-            result["details"] = c_proc.stderr.strip() or c_proc.stdout.strip()
+            result["details"] = f"Compiler invocation exception: {e}"
             return result
-    except Exception as e:
-        result["status"] = "BUILD_FAIL"
-        result["details"] = f"Compiler invocation exception: {e}"
-        return result
 
     # --- 2. VM / SANDBOX DEPLOYMENT & EXECUTION ---
     t0_exec = time.perf_counter()

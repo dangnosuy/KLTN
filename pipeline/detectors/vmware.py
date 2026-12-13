@@ -40,7 +40,10 @@ class VMwareSettings:
         missing = [name for name in required if not os.getenv(name)]
         if missing:
             raise VMwareError("Missing required environment variables: " + ", ".join(missing))
-        vmx = Path(os.environ["VMRUN_VMX"]).expanduser()
+        # Defender scans can run on a dedicated clone VM while the CAPE
+        # machinery keeps the primary VM; VMRUN_VMX_DEFENDER overrides.
+        vmx_env = os.getenv("VMRUN_VMX_DEFENDER") or os.environ["VMRUN_VMX"]
+        vmx = Path(vmx_env).expanduser()
         if not vmx.is_file():
             raise VMwareError(f"VMX does not exist: {vmx}")
         return cls(

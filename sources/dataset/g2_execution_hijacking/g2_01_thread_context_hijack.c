@@ -1,15 +1,16 @@
 // SAMPLE: g2_01 | Thread Context Hijacking (RIP Redirection) | Group: Execution Hijacking
 //
 // Description:
-//   Creates a sacrificial worker thread in a suspended state (CREATE_SUSPENDED).
-//   Retrieves the thread's CPU register state using GetThreadContext.
-//   Hijacks the instruction pointer (Rip on x64) to divert execution to the
-//   malicious payload routine instead of the original thread function.
-//   Applies the modified context with SetThreadContext and resumes the thread.
+//   Spawns an active worker thread running a normal lock-free workload loop.
+//   Once the thread has completed Windows loader initialization (RtlUserThreadStart)
+//   and is actively executing inside WorkerThreadFunction, the main thread suspends
+//   it mid-flight via SuspendThread, retrieves its live CPU context via GetThreadContext,
+//   hijacks the instruction pointer (Rip on x64) to divert execution to
+//   HijackedPayloadRoutine via SetThreadContext, and resumes execution via ResumeThread.
 //
 // C1 Verification Rule:
-//   Proof file MUST be written from the hijacked thread execution context.
-//   The original thread target function is never executed.
+//   Proof file MUST be written by HijackedPayloadRoutine after the live running
+//   worker thread is intercepted and redirected via SetThreadContext.
 //
 // Compile (MinGW-w64):
 //   x86_64-w64-mingw32-gcc -O2 -o g2_01_thread_context_hijack.exe g2_01_thread_context_hijack.c
@@ -22,31 +23,43 @@
 #define SAMPLE_ID      "g2_01_thread_context_hijack"
 #define TECHNIQUE_NAME "ThreadContextHijack"
 
-static volatile LONG g_OriginalExecuted = 0;
+static volatile LONG g_WorkerStarted    = 0;
+static volatile LONG g_WorkerLoops      = 0;
+static volatile LONG g_StopWorker       = 0;
 static volatile LONG g_HijackedExecuted = 0;
+static volatile LONG g_ProofResult      = -1;
 
-// Dummy sacrificial function that the thread was originally assigned to execute
-DWORD WINAPI DummyThreadFunction(LPVOID lpParam) {
+// Active worker thread executing a lock-free user-mode workload before being hijacked.
+// Avoids CRT/heap/loader locks so SuspendThread cannot deadlock when HijackedPayloadRoutine runs.
+__attribute__((noinline))
+DWORD WINAPI WorkerThreadFunction(LPVOID lpParam) {
     (void)lpParam;
-    // If Rip redirection succeeds, this code is NEVER reached
-    InterlockedExchange(&g_OriginalExecuted, 1);
-    printf("[-] FAILURE: Original dummy function executed! Hijack failed.\n");
+    InterlockedExchange(&g_WorkerStarted, 1);
+
+    while (InterlockedCompareExchange(&g_StopWorker, 0, 0) == 0) {
+        InterlockedIncrement(&g_WorkerLoops);
+        YieldProcessor();
+    }
+
     return 0;
 }
 
-// Hijacked execution target — control is diverted here by SetThreadContext
+// Hijacked execution target — control is diverted here mid-flight by SetThreadContext
+__attribute__((noinline))
 DWORD WINAPI HijackedPayloadRoutine(LPVOID lpParam) {
     (void)lpParam;
     InterlockedExchange(&g_HijackedExecuted, 1);
-    printf("[+] HijackedPayloadRoutine firing on hijacked thread (TID: %lu)!\n", GetCurrentThreadId());
+    printf("[+] HijackedPayloadRoutine executing on hijacked thread (TID: %lu)!\n",
+           GetCurrentThreadId());
 
     // Write C1 proof from the hijacked execution context
     int rc = write_c1_proof(SAMPLE_ID, TECHNIQUE_NAME);
+    InterlockedExchange(&g_ProofResult, rc);
     if (rc != 0) {
         fprintf(stderr, "[-] write_c1_proof failed: %d\n", rc);
     }
 
-    // Cleanly terminate the thread
+    // Cleanly terminate the hijacked thread without unwinding interrupted worker frame
     ExitThread(0);
     return 0;
 }
@@ -54,72 +67,115 @@ DWORD WINAPI HijackedPayloadRoutine(LPVOID lpParam) {
 int main(void) {
     printf("[*] Starting %s (%s)...\n", SAMPLE_ID, TECHNIQUE_NAME);
 
-    // 1. Create a sacrificial worker thread in suspended state
+    // 1. Spawn an active worker thread (NOT suspended) so OS completes RtlUserThreadStart
     DWORD threadId = 0;
     HANDLE hThread = CreateThread(
         NULL,
         0,
-        DummyThreadFunction,
+        WorkerThreadFunction,
         NULL,
-        CREATE_SUSPENDED,
+        0,
         &threadId
     );
     if (!hThread) {
         fprintf(stderr, "[-] CreateThread failed: %lu\n", GetLastError());
         return EXIT_FAILURE;
     }
-    printf("[+] Created sacrificial thread (TID: %lu) in suspended state\n", threadId);
+    printf("[+] Spawned active worker thread (TID: %lu)\n", threadId);
 
-    // 2. Query thread CPU context (CONTEXT_CONTROL includes Rip and Rsp)
-    CONTEXT ctx;
+    // Wait deterministically until worker thread is actively looping inside WorkerThreadFunction
+    for (int i = 0; i < 200; i++) {
+        if (InterlockedCompareExchange(&g_WorkerLoops, 0, 0) >= 10) {
+            break;
+        }
+        Sleep(5);
+    }
+
+    LONG loopsBefore = InterlockedCompareExchange(&g_WorkerLoops, 0, 0);
+    if (InterlockedCompareExchange(&g_WorkerStarted, 0, 0) != 1 || loopsBefore < 10) {
+        fprintf(stderr, "[-] Worker thread failed to enter active workload loop (loops=%ld)\n",
+                loopsBefore);
+        InterlockedExchange(&g_StopWorker, 1);
+        WaitForSingleObject(hThread, 2000);
+        CloseHandle(hThread);
+        return EXIT_FAILURE;
+    }
+    printf("[+] Worker thread confirmed active (completed %ld iterations)\n", loopsBefore);
+
+    // 2. Suspend the actively running worker thread mid-execution
+    if (SuspendThread(hThread) == (DWORD)-1) {
+        fprintf(stderr, "[-] SuspendThread failed: %lu\n", GetLastError());
+        InterlockedExchange(&g_StopWorker, 1);
+        WaitForSingleObject(hThread, 2000);
+        CloseHandle(hThread);
+        return EXIT_FAILURE;
+    }
+    printf("[+] Suspended live worker thread mid-execution\n");
+
+    // 3. Query thread CPU context (16-byte aligned CONTEXT required on x64)
+    __attribute__((aligned(16))) CONTEXT ctx;
     memset(&ctx, 0, sizeof(ctx));
     ctx.ContextFlags = CONTEXT_CONTROL;
 
     if (!GetThreadContext(hThread, &ctx)) {
         fprintf(stderr, "[-] GetThreadContext failed: %lu\n", GetLastError());
+        ResumeThread(hThread);
+        InterlockedExchange(&g_StopWorker, 1);
+        WaitForSingleObject(hThread, 2000);
         CloseHandle(hThread);
         return EXIT_FAILURE;
     }
-    printf("[+] Original thread Rip: 0x%p, Rsp: 0x%p\n", (void*)ctx.Rip, (void*)ctx.Rsp);
+    printf("[+] Captured live Rip: 0x%p (WorkerThreadFunction: 0x%p), Rsp: 0x%p\n",
+           (void*)ctx.Rip, (void*)WorkerThreadFunction, (void*)ctx.Rsp);
 
-    // 3. Hijack instruction pointer (Rip on x64)
-    // Ensure stack frame is properly aligned (16-byte boundary) with shadow space
+    // 4. Hijack instruction pointer (Rip on x64)
+    // Align Rsp to 16-byte boundary and reserve 0x28 bytes (shadow space + dummy return slot)
+    // so HijackedPayloadRoutine enters with standard x64 ABI (Rsp % 16 == 8).
     ctx.Rsp = (ctx.Rsp & ~0xFULL) - 0x28;
     ctx.Rip = (DWORD64)HijackedPayloadRoutine;
 
-    printf("[+] Modified thread Rip -> 0x%p (HijackedPayloadRoutine)\n", (void*)ctx.Rip);
+    printf("[+] Redirected thread Rip -> 0x%p (HijackedPayloadRoutine)\n", (void*)ctx.Rip);
 
-    // 4. Set the updated context back into the thread
+    // 5. Apply modified CPU context back into the suspended thread
     if (!SetThreadContext(hThread, &ctx)) {
         fprintf(stderr, "[-] SetThreadContext failed: %lu\n", GetLastError());
+        ResumeThread(hThread);
+        InterlockedExchange(&g_StopWorker, 1);
+        WaitForSingleObject(hThread, 2000);
         CloseHandle(hThread);
         return EXIT_FAILURE;
     }
 
-    // 5. Resume the thread — Windows dispatches execution directly to HijackedPayloadRoutine
+    // 6. Resume the thread — execution diverts mid-flight directly to HijackedPayloadRoutine
     printf("[*] Resuming thread to trigger hijacked execution...\n");
     if (ResumeThread(hThread) == (DWORD)-1) {
         fprintf(stderr, "[-] ResumeThread failed: %lu\n", GetLastError());
+        InterlockedExchange(&g_StopWorker, 1);
+        WaitForSingleObject(hThread, 2000);
         CloseHandle(hThread);
         return EXIT_FAILURE;
     }
 
-    // 6. Wait for the hijacked thread to complete
+    // 7. Wait for the hijacked thread to complete
     DWORD waitResult = WaitForSingleObject(hThread, 5000);
+    if (waitResult != WAIT_OBJECT_0) {
+        fprintf(stderr, "[-] Hijacked thread timed out or failed to execute.\n");
+        InterlockedExchange(&g_StopWorker, 1);
+        WaitForSingleObject(hThread, 2000);
+        CloseHandle(hThread);
+        return EXIT_FAILURE;
+    }
     CloseHandle(hThread);
 
-    if (waitResult != WAIT_OBJECT_0) {
-        fprintf(stderr, "[-] Thread timed out or failed to execute.\n");
+    // 8. Verify C1 execution assertions
+    if (InterlockedCompareExchange(&g_WorkerStarted, 0, 0) != 1) {
+        fprintf(stderr, "[-] FAILURE: Original worker thread never ran before hijack.\n");
         return EXIT_FAILURE;
     }
-
-    // 7. Verify C1 execution assertions
-    if (g_OriginalExecuted != 0) {
-        fprintf(stderr, "[-] FAILURE: Original thread code executed.\n");
-        return EXIT_FAILURE;
-    }
-    if (g_HijackedExecuted != 1) {
-        fprintf(stderr, "[-] FAILURE: Hijacked payload routine did not execute.\n");
+    if (InterlockedCompareExchange(&g_HijackedExecuted, 0, 0) != 1 ||
+        InterlockedCompareExchange(&g_ProofResult, 0, 0) != 0) {
+        fprintf(stderr, "[-] FAILURE: Hijacked payload routine did not complete successfully (rc=%ld).\n",
+                g_ProofResult);
         return EXIT_FAILURE;
     }
 

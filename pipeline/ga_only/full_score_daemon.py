@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -122,19 +123,63 @@ def cape_scan_with_heal(cape, sample, workdir) -> dict:
     return last or {"status": "INFRA_FAILURE", "verdict": None, "detected": False, "error": "cape failed after retries"}
 
 
-def dynamic_part(exe: Path, workdir: Path) -> dict:
-    import time
-    defender, cape = get_scanners()
-    ensure_cape_machine()
-    sha = __import__("hashlib").sha256(exe.read_bytes()).hexdigest()
+def heal_defender_prefs() -> bool:
+    """Defender platform updates reset DisableBlockAtFirstSeen; re-apply via
+    a one-shot SYSTEM scheduled task (Set-MpPreference needs elevation)."""
+    import uuid as _uuid
+    vmx = os.environ.get("VMRUN_VMX_DEFENDER") or os.environ["VMRUN_VMX"]
+    vmpw = os.environ["VMRUN_VM_PASSWORD"]
+    gu, gp = os.environ["VM_GUEST_USER"], os.environ["VM_GUEST_PASSWORD"]
+
+    bat = ("@echo off\r\n"
+           "schtasks /Create /TN healbfs /TR \"powershell.exe -NoProfile -c Set-MpPreference -DisableBlockAtFirstSeen 1 -MAPSReporting 0 -SubmitSamplesConsent 2\""
+           " /SC ONCE /ST 23:47 /RU SYSTEM /RL HIGHEST /F >nul 2>&1\r\n"
+           "schtasks /Run /TN healbfs >nul 2>&1\r\n"
+           "ping -n 9 127.0.0.1 >nul\r\n"
+           "schtasks /Delete /TN healbfs /F >nul 2>&1\r\n")
+    remote = f"C:\\heal_{_uuid.uuid4().hex[:8]}.bat"
+    base = ["/usr/bin/vmrun", "-T", "ws", "-vp", vmpw, "-gu", gu, "-gp", gp]
+    local_bat = _write_guest_bat(bat)
+    try:
+        r = subprocess.run(base + ["copyFileFromHostToGuest", vmx, local_bat, remote],
+                           capture_output=True, text=True, timeout=90)
+        if r.returncode != 0:
+            log(f"heal_defender_prefs: copy failed: {(r.stderr or r.stdout).strip()[:100]}")
+            return False
+        r2 = subprocess.run(base + ["runProgramInGuest", vmx, "C:\\Windows\\System32\\cmd.exe", f"/c {remote}"],
+                            capture_output=True, text=True, timeout=90)
+        subprocess.run(base + ["deleteFileInGuest", vmx, remote], capture_output=True, timeout=60)
+        if r2.returncode != 0:
+            log(f"heal_defender_prefs: run failed rc={r2.returncode}: {(r2.stderr or r2.stdout).strip()[:120]}")
+            return False
+        log("heal_defender_prefs: applied Set-MpPreference via SYSTEM task")
+        return True
+    except Exception as err:
+        log(f"heal_defender_prefs: {type(err).__name__}: {str(err)[:120]}")
+        return False
+    finally:
+        try:
+            Path(local_bat).unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+def _write_guest_bat(content: str) -> str:
+    path = Path(tempfile.gettempdir()) / f"heal_{os.getpid()}_{int(time.time())}.bat"
+    path.write_text(content, encoding="ascii", newline="\r\n")
+    return str(path)
+
+
+def defender_part(defender, exe: Path, sha: str) -> dict:
     artifact = {"name": exe.name, "role": "primary", "path": str(exe), "sha256": sha}
-    out = {}
     d = None
+    last_err = ""
+    heal_tries = 0
     for attempt in range(12):
         try:
             d = defender.scan(artifact)
             if d.get("status") == "COMPLETED":
-                break
+                return d
             last_err = str(d.get("error"))[:80]
         except Exception as derr:
             d = None
@@ -146,26 +191,65 @@ def dynamic_part(exe: Path, workdir: Path) -> dict:
                 defender.ready = False
             except Exception:
                 pass
+        # Defender platform updates may reset offline prefs (DisableBlockAtFirstSeen).
+        if heal_tries < 3 and "Defender must be offline" in last_err:
+            log(f"defender prefs drifted -> healing DisableBlockAtFirstSeen (try {heal_tries + 1})")
+            heal_tries += 1
+            if heal_defender_prefs():
+                time.sleep(2)
+                continue
         log(f"defender not ready (attempt {attempt+1}): {last_err}; sleeping 45s")
         time.sleep(45)
-    if d is None or d.get("status") != "COMPLETED":
-        raise RuntimeError(f"defender failed after retries: {last_err}")
-    out["defender"] = d
+    raise RuntimeError(f"defender failed after retries: {last_err}")
+
+
+def cape_part(cape, exe: Path, sha: str, workdir: Path) -> dict:
     artifacts = [{"name": exe.name, "role": "primary", "path": str(exe), "sha256": sha}]
     for dll in exe.parent.glob("*.dll"):
         artifacts.append({"name": dll.name, "role": "companion", "path": str(dll), "sha256": sha})
     sample = {"name": exe.name, "artifacts": artifacts, "package_sha256": sha}
-    # Pre-stop VM so cuckoo machinery does not fight a live session (revert race)
+    return cape_scan_with_heal(cape, sample, workdir)
+
+
+def dynamic_part(exe: Path, workdir: Path) -> dict:
+    defender, cape = get_scanners()
+    ensure_cape_machine()
+    sha = __import__("hashlib").sha256(exe.read_bytes()).hexdigest()
+    # Pre-stop VM1 BEFORE any parallel activity: cuckoo's own revert on VM1
+    # fails if another vmrun process still touches the same VMX (revert race).
     try:
         vmx = os.environ["VMRUN_VMX"]
         subprocess.run(["/usr/bin/vmrun", "-T", "ws", "-vp", os.environ["VMRUN_VM_PASSWORD"],
                         "stop", vmx, "hard"], capture_output=True, timeout=60)
-        log("pre-stopped VM for clean cape revert")
+        log("pre-stopped VM1 for clean cape revert")
     except Exception as err:
         log(f"pre-stop skipped: {err}")
     time.sleep(5)
-    c = cape_scan_with_heal(cape, sample, workdir)
-    out["cape"] = c
+    out: dict = {}
+    errors: dict = {}
+
+    def run_defender() -> None:
+        try:
+            out["defender"] = defender_part(defender, exe, sha)
+        except Exception as err:
+            errors["defender"] = err
+
+    def run_cape() -> None:
+        try:
+            out["cape"] = cape_part(cape, exe, sha, workdir)
+        except Exception as err:
+            errors["cape"] = err
+
+    t_def = threading.Thread(target=run_defender, daemon=True)
+    t_cape = threading.Thread(target=run_cape, daemon=True)
+    log(f"parallel dynamic: defender(VM2) || cape(VM1) for {exe.name}")
+    t_def.start()
+    t_cape.start()
+    t_def.join()
+    t_cape.join()
+    if errors:
+        name, err = next(iter(errors.items()))
+        raise RuntimeError(f"{name}: {err}")
     return out
 
 

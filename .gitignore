@@ -67,3 +67,12 @@ baseline_results/full_34_round5/g*/
 !baseline_results/full_34_round5/summary.json
 !baseline_results/full_34_round5/summary.csv
 !baseline_results/run_full35_5engine.py
+!baseline_results/baselines_5engine
+!baseline_results/baselines_5engine/summary.json
+!baseline_results/baselines_5engine/summary.csv
+!baseline_results/llm_baselines_5engine
+!baseline_results/llm_baselines_5engine/summary.json
+!baseline_results/llm_baselines_5engine/summary.csv
+!baseline_results/run_baselines_5engine.py
+!baseline_results/run_llm_baselines_5engine.py
+!baseline_results/watchdog_llm_baselines.sh

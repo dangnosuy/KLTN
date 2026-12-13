@@ -1,0 +1,3326 @@
+{
+  "g1_01_local_thread": {
+    "id": "g1_01_local_thread",
+    "group": "g1_process_injection",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.5311,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8498050707344729,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.330934321086552e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 4.9,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 193.2
+      },
+      "bandit": {
+        "fitness": 0.5102,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 701.9
+      },
+      "random_search": {
+        "fitness": 0.5112,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.906519527209538,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.708623642571183e-08,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 4.9,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 756.2
+      }
+    }
+  },
+  "g1_02_remote_thread": {
+    "id": "g1_02_remote_thread",
+    "group": "g1_process_injection",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.0,
+        "detectors": {},
+        "build": "UNDETERMINED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 3.1
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 23.9
+      },
+      "random_search": {
+        "fitness": 0.0,
+        "detectors": {},
+        "build": "UNDETERMINED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 24.8
+      }
+    }
+  },
+  "g1_03_early_bird_apc": {
+    "id": "g1_03_early_bird_apc",
+    "group": "g1_process_injection",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.4075,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.892969460554927,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.692386980029937e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 8.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 213.2
+      },
+      "bandit": {
+        "fitness": 0.4311,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 1560.8
+      },
+      "random_search": {
+        "fitness": 0.4047,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.9009981888701454,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.4394524461280866e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 8.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 1676.5
+      }
+    }
+  },
+  "g1_06_local_section": {
+    "id": "g1_06_local_section",
+    "group": "g1_process_injection",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.7034,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7973595527550141,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.881918011524154e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 84.8
+      },
+      "bandit": {
+        "fitness": 0.6831,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 687.6
+      },
+      "random_search": {
+        "fitness": 0.6862,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.846590742831075,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.375663970572873e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 690.2
+      }
+    }
+  },
+  "g1_13_fiber_injection": {
+    "id": "g1_13_fiber_injection",
+    "group": "g1_process_injection",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.5785,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.9041504942351727,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.6045760276028886e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.1
+      },
+      "bandit": {
+        "fitness": 0.5931,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 750.3
+      },
+      "random_search": {
+        "fitness": 0.5876,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8782290665129794,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 9.5172536518362e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 715.1
+      }
+    }
+  },
+  "g2_01_thread_context_hijack": {
+    "id": "g2_01_thread_context_hijack",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6772,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8223161930487396,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 4.997600666634128e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 91.1
+      },
+      "bandit": {
+        "fitness": 0.6889,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 730.8
+      },
+      "random_search": {
+        "fitness": 0.6883,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7904840363023871,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 7.315731909152134e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 689.6
+      }
+    }
+  },
+  "g2_04_veh_hijack": {
+    "id": "g2_04_veh_hijack",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6076,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8110392805030915,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 4.297540101561026e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.1,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 94.7
+      },
+      "bandit": {
+        "fitness": 0.6066,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 728.0
+      },
+      "random_search": {
+        "fitness": 0.6218,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7706933216970213,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.6230064514566322e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.1,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 701.6
+      }
+    }
+  },
+  "g2_06_inline_hook_detour": {
+    "id": "g2_06_inline_hook_detour",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.5981,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8483587476203183,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 5.269210762159915e-11,
+            "threshold": 0.5
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 201.3
+      },
+      "bandit": {
+        "fitness": 0.6151,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 668.2
+      },
+      "random_search": {
+        "fitness": 0.6119,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8087164298565561,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.408101635291814e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 698.8
+      }
+    }
+  },
+  "g2_08_com_hijack": {
+    "id": "g2_08_com_hijack",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.7513,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.6105202559851697,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.4582687279940387e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 83.8
+      },
+      "bandit": {
+        "fitness": 0.7567,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 678.4
+      },
+      "random_search": {
+        "fitness": 0.7532,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.6051529502087375,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 8.131848083792192e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 725.3
+      }
+    }
+  },
+  "g2_17_url_protocol": {
+    "id": "g2_17_url_protocol",
+    "group": "g2_execution_hijacking",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.0,
+        "detectors": {},
+        "build": "UNDETERMINED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 3.0
+      },
+      "bandit": {
+        "fitness": 0.0,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 23.7
+      },
+      "random_search": {
+        "fitness": 0.0,
+        "detectors": {},
+        "build": "UNDETERMINED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 23.4
+      }
+    }
+  },
+  "g3_01_peb_api_resolve": {
+    "id": "g3_01_peb_api_resolve",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.7239,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7387260757202083,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.1416157042208894e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 80.8
+      },
+      "bandit": {
+        "fitness": 0.7304,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 678.2
+      },
+      "random_search": {
+        "fitness": 0.7548,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.6006533106750723,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.542417192914371e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 704.3
+      }
+    }
+  },
+  "g3_02_hash_djb2": {
+    "id": "g3_02_hash_djb2",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.7812,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.5752752808031918,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 8.541732425537685e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false
+      },
+      "bandit": {
+        "fitness": 0.7711,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 687.7
+      },
+      "random_search": {
+        "fitness": 0.7642,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.5735869326968079,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 8.403356135944229e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 678.5
+      }
+    }
+  },
+  "g3_11_unhook_known_dlls": {
+    "id": "g3_11_unhook_known_dlls",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.0,
+        "detectors": {},
+        "build": "BUILD_FAIL",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 0.9
+      },
+      "bandit": {
+        "fitness": 0.5023,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 682.6
+      },
+      "random_search": {
+        "fitness": 0.4983,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8334306217418365,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.2386778195104817e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 6.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 772.9
+      }
+    }
+  },
+  "g3_14_custom_getprocaddress": {
+    "id": "g3_14_custom_getprocaddress",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6887,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8395404217489746,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 5.051536411393442e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 93.4
+      },
+      "bandit": {
+        "fitness": 0.6892,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 708.6
+      },
+      "random_search": {
+        "fitness": 0.7032,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7478589728559184,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 4.002727393981331e-08,
+            "threshold": 0.5
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 735.4
+      }
+    }
+  },
+  "g3_15_xor_api_strings": {
+    "id": "g3_15_xor_api_strings",
+    "group": "g3_api_hook_evasion",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6884,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.79016316393804,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.652756916383559e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 92.8
+      },
+      "bandit": {
+        "fitness": 0.6766,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 694.6
+      },
+      "random_search": {
+        "fitness": 0.698,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7628585835647951,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 5.171571504369865e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 728.8
+      }
+    }
+  },
+  "g4_01_peb_debugger": {
+    "id": "g4_01_peb_debugger",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.7064,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7889022318232717,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 4.477360149302001e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.7
+      },
+      "bandit": {
+        "fitness": 0.6954,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 657.8
+      },
+      "random_search": {
+        "fitness": 0.7179,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7058626862246525,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.742076372046597e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 747.2
+      }
+    }
+  },
+  "g4_02_peb_ntglobal": {
+    "id": "g4_02_peb_ntglobal",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6903,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8347690057267976,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.1851632175652327e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.2
+      },
+      "bandit": {
+        "fitness": 0.6744,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 700.0
+      },
+      "random_search": {
+        "fitness": 0.691,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7829102923866319,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.1702615265729577e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 771.5
+      }
+    }
+  },
+  "g4_06_rdtsc_timing": {
+    "id": "g4_06_rdtsc_timing",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6933,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8262998023115455,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 6.539331298682782e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.6
+      },
+      "bandit": {
+        "fitness": 0.6915,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 676.8
+      },
+      "random_search": {
+        "fitness": 0.7077,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7351169797310382,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 7.278168068225455e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 765.0
+      }
+    }
+  },
+  "g4_07_sleep_accel": {
+    "id": "g4_07_sleep_accel",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.7005,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7556207343967695,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.6133342984356887e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.7
+      },
+      "bandit": {
+        "fitness": 0.6837,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 748.1
+      },
+      "random_search": {
+        "fitness": 0.7037,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7465746406840208,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.5565082556179277e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 702.6
+      }
+    }
+  },
+  "g4_14_cpuid_hypervisor": {
+    "id": "g4_14_cpuid_hypervisor",
+    "group": "g4_anti_analysis",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6968,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8163911936571502,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 6.627138282588874e-10,
+            "threshold": 0.5
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 116.8
+      },
+      "bandit": {
+        "fitness": 0.6949,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 683.1
+      },
+      "random_search": {
+        "fitness": 0.7282,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.6764610804961864,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.7936548080133008e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 718.7
+      }
+    }
+  },
+  "g5_01_proc_enum_th32": {
+    "id": "g5_01_proc_enum_th32",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6335,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.847143757261985,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 8.934724488041113e-11,
+            "threshold": 0.5
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.0,
+            "threat_names": []
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 187.9
+      },
+      "bandit": {
+        "fitness": 0.6088,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 675.8
+      },
+      "random_search": {
+        "fitness": 0.6225,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8786280687826951,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.6574078914866064e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 781.2
+      }
+    }
+  },
+  "g5_02_proc_enum_psapi": {
+    "id": "g5_02_proc_enum_psapi",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6789,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8174827605138844,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.3408855409634555e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.1
+      },
+      "bandit": {
+        "fitness": 0.6735,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 715.2
+      },
+      "random_search": {
+        "fitness": 0.6855,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.798471895460269,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 9.580698734357185e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 718.7
+      }
+    }
+  },
+  "g5_04_sysinfo_recon": {
+    "id": "g5_04_sysinfo_recon",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6547,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7865191783590502,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.6745265724326117e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.3
+      },
+      "bandit": {
+        "fitness": 0.6562,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 801.7
+      },
+      "random_search": {
+        "fitness": 0.6535,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7899012230686087,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.338054943569091e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 729.0
+      }
+    }
+  },
+  "g5_05_netadapter_discovery": {
+    "id": "g5_05_netadapter_discovery",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6401,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7282858923572247,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.441072899372898e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.2
+      },
+      "bandit": {
+        "fitness": 0.6267,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 700.1
+      },
+      "random_search": {
+        "fitness": 0.6371,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7369724294875919,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.1413078804831684e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 736.5
+      }
+    }
+  },
+  "g5_07_registry_os_query": {
+    "id": "g5_07_registry_os_query",
+    "group": "g5_recon_scraping",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.7393,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.6448023628704858,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.2075529465249701e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.2
+      },
+      "bandit": {
+        "fitness": 0.7493,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 661.3
+      },
+      "random_search": {
+        "fitness": 0.762,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.5800710205323012,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.295478696012765e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 729.1
+      }
+    }
+  },
+  "g6_01_http_get_wininet": {
+    "id": "g6_01_http_get_wininet",
+    "group": "g6_c2_network",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.5572,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.9651782702544519,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 9.972735970364965e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 79.1
+      },
+      "bandit": {
+        "fitness": 0.556,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 718.7
+      },
+      "random_search": {
+        "fitness": 0.563,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.9484677196508853,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.2738085031216428e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 770.8
+      }
+    }
+  },
+  "g6_02_http_post_wininet": {
+    "id": "g6_02_http_post_wininet",
+    "group": "g6_c2_network",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.5661,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.9395893882369192,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 5.115929901933214e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 79.0
+      },
+      "bandit": {
+        "fitness": 0.5638,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 672.0
+      },
+      "random_search": {
+        "fitness": 0.5676,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.9355076942543218,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.1228876495295026e-08,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 719.5
+      }
+    }
+  },
+  "g6_03_http_winhttp": {
+    "id": "g6_03_http_winhttp",
+    "group": "g6_c2_network",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6392,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7809801639474713,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.069336346721684e-08,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 89.0
+      },
+      "bandit": {
+        "fitness": 0.6596,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 692.6
+      },
+      "random_search": {
+        "fitness": 0.6437,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7680592573467856,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.5372128014945474e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 699.3
+      }
+    }
+  },
+  "g6_04_tcp_winsock": {
+    "id": "g6_04_tcp_winsock",
+    "group": "g6_c2_network",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.586,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.882890847251734,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.7414079895038412e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 79.0
+      },
+      "bandit": {
+        "fitness": 0.5842,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 694.7
+      },
+      "random_search": {
+        "fitness": 0.5972,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8507143491203996,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0682686946725823e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 745.4
+      }
+    }
+  },
+  "g6_12_udp_winsock": {
+    "id": "g6_12_udp_winsock",
+    "group": "g6_c2_network",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6065,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8242928384135738,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.150570915266826e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 89.1
+      },
+      "bandit": {
+        "fitness": 0.6105,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 677.0
+      },
+      "random_search": {
+        "fitness": 0.6051,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8282030956854288,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.2113269276525784e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 746.8
+      }
+    }
+  },
+  "g7_01_file_crud": {
+    "id": "g7_01_file_crud",
+    "group": "g7_benign_controls",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6943,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8233620104394139,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 9.106841149242317e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 93.8
+      },
+      "bandit": {
+        "fitness": 0.7009,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 820.9
+      },
+      "random_search": {
+        "fitness": 0.7124,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7718566263715305,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.1887713903535602e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 729.9
+      }
+    }
+  },
+  "g7_02_matrix_bench": {
+    "id": "g7_02_matrix_bench",
+    "group": "g7_benign_controls",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6921,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7797394826834331,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 8.330728468175508e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 83.2
+      },
+      "bandit": {
+        "fitness": 0.7111,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 1998.6
+      },
+      "random_search": {
+        "fitness": 0.7053,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7420209404386175,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.1259232979863327e-09,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 771.2
+      }
+    }
+  },
+  "g7_03_threaded_pool": {
+    "id": "g7_03_threaded_pool",
+    "group": "g7_benign_controls",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6601,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8711763175711699,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.584584296056903e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 103.7
+      },
+      "bandit": {
+        "fitness": 0.6552,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 749.2
+      },
+      "random_search": {
+        "fitness": 0.6707,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8907315549245819,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 5.351841886325204e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 0.5,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 734.8
+      }
+    }
+  },
+  "g7_04_sha256_hash": {
+    "id": "g7_04_sha256_hash",
+    "group": "g7_benign_controls",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6088,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8176722940301189,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.5429453681669045e-11,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 81.9
+      },
+      "bandit": {
+        "fitness": 0.6169,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 778.6
+      },
+      "random_search": {
+        "fitness": 0.6206,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7840797119092596,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 2.3098392643028376e-10,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 3.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 755.6
+      }
+    }
+  },
+  "g7_05_memory_monitor": {
+    "id": "g7_05_memory_monitor",
+    "group": "g7_benign_controls",
+    "methods": {
+      "heuristic": {
+        "fitness": 0.6837,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.8035779849538244,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 7.703914763068642e-12,
+            "threshold": 0.5
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 0,
+        "success": false,
+        "elapsed": 117.5
+      },
+      "bandit": {
+        "fitness": 0.6799,
+        "detectors": {},
+        "build": "UNKNOWN",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 744.0
+      },
+      "random_search": {
+        "fitness": 0.6903,
+        "detectors": {
+          "clamav": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "threat_names": []
+          },
+          "ember": {
+            "status": "COMPLETED",
+            "verdict": "DETECTED",
+            "detected": true,
+            "score": 0.7849871127542148,
+            "threshold": 0.5
+          },
+          "malconv": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 9.514189783232929e-12,
+            "threshold": 0.5
+          },
+          "defender": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": null,
+            "threat_names": []
+          },
+          "cape": {
+            "status": "COMPLETED",
+            "verdict": "NO_ALERT",
+            "detected": false,
+            "score": 1.0,
+            "threat_names": []
+          }
+        },
+        "build": "PASSED",
+        "evaluations": 8,
+        "success": false,
+        "elapsed": 719.0
+      }
+    }
+  }
+}
