@@ -14,15 +14,17 @@ Seed=42 chung, cùng operator pool, cùng LLM (`unsloth/Qwen4-35B-A3B-GGUF:UD-Q4
 | **single_agent** (Reflexion LLM) | **0.6430** | 34/35 | 6 | ~9 | 31.1' | 20W-14L-1T |
 | **Proposed** (GA × LLM co-evo) | 0.6292 | 34/35 | 7.8 | 1.8 | 30.7' | — |
 | GA-Only (không LLM) | 0.6273 | 34/35 | 6.5 | 0 | 24.8' | 8W-14L-13T |
+| **multi_agent** (Planner-Coder-Reviewer) | 0.6198 | 33/35 | 6 | ~14 | 69.9' | 8W-22L-5T |
 | RandomSearch | 0.6162 | 33/35 | 8 | 0 | 12.0' | 15W-19L-1T |
 | Bandit (UCB) | 0.6099 | 33/35 | 8 | 0 | 12.2' | 6W-26L-3T |
 | Heuristic (recipe cố định) | 0.5961 | 32/35 | 1 | 0 | 1.5' | 11W-23L-1T |
 
-*(W-L-T theo phía method cột trái. Đang chạy thêm: multi_agent, hybrid_fixed, xprimes — cập nhật sau.)*
+*(W-L-T theo phía method cột trái. Đang chờ: hybrid_fixed, xprimes — sẽ chạy lại với operator pool mới.)*
 
 Đọc bảng:
 
 - **single_agent đứng đầu** (0.6430, +0.0138 so với Proposed) nhưng tốn **~5× LLM calls** (9 vs 1.8) — đổi VM-time lấy LLM compute. Tính **fitness/LLM-call**: Proposed 0.35 ≫ single_agent 0.071 — Proposed hiệu quả hơn hẳn trên mỗi lần gọi LLM.
+- **multi_agent (3 vai) thua single_agent (1 vai) 12W-22L-1T** dù tốn gấp đôi thời gian (69.9' vs 31.1') và ~14 LLM calls: kiến trúc multi-role overhead không mua được điểm trong budget nhỏ — Planner/Coder/Reviewer chia nhau cùng context window, Attempt Diversity giảm, còn phải trả thêm LLM latency mỗi attempt. Thua cả GA-Only (7W-23L-5T).
 - **Proposed đứng đầu nhóm search-based** (thắng GA-Only 14W-8L-13T) — tầng LLM can thiệp đúng lúc (stagnation) mang lại +0.0019 với chỉ 1.8 calls.
 - **Bandit thua RandomSearch** (7W-24L-4T): 8 evals không đủ tín hiệu cho UCB trên không gian 23 operators.
 - 3 mẫu PASSED < 35 của baseline là lỗi hạ tầng thật (g1_02 Wine `VirtualAllocEx`, g2_17 Wine UNDETERMINED cố hữu, g3_11 BUILD_FAIL) — mọi method đều bị khống chế như nhau bởi C1 gate.
@@ -30,17 +32,17 @@ Seed=42 chung, cùng operator pool, cùng LLM (`unsloth/Qwen4-35B-A3B-GGUF:UD-Q4
 
 ## AVG theo nhóm mẫu
 
-| Nhóm | single_agent | Proposed | GA-Only | RandomSearch | Bandit | Heuristic |
-|---|---|---|---|---|---|---|
-| g1 process injection | **0.5453** | 0.5147 | 0.5134 | 0.4379 | 0.4435 | 0.4441 |
-| g2 execution hijacking | **0.5447** | 0.5396 | 0.5323 | 0.5350 | 0.5335 | 0.5268 |
-| g3 API hook evasion | **0.6970** | 0.6854 | 0.6800 | 0.6837 | 0.6739 | 0.5764 |
-| g4 anti-analysis | **0.7142** | 0.6990 | 0.7015 | 0.7097 | 0.6880 | 0.6975 |
-| g5 recon/scraping | 0.6701 | **0.6791** | 0.6743 | 0.6721 | 0.6629 | 0.6693 |
-| g6 C2 network | **0.6436** | 0.5951 | 0.5975 | 0.5953 | 0.5948 | 0.5910 |
-| g7 benign controls | 0.6859 | **0.6914** | 0.6919 | 0.6799 | 0.6728 | 0.6678 |
+| Nhóm | single_agent | Proposed | GA-Only | multi_agent | RandomSearch | Bandit | Heuristic |
+|---|---|---|---|---|---|---|---|
+| g1 process injection | **0.5453** | 0.5147 | 0.5134 | 0.4328 | 0.4379 | 0.4435 | 0.4441 |
+| g2 execution hijacking | **0.5447** | 0.5396 | 0.5323 | 0.5303 | 0.5350 | 0.5335 | 0.5268 |
+| g3 API hook evasion | **0.6970** | 0.6854 | 0.6800 | 0.6723 | 0.6837 | 0.6739 | 0.5764 |
+| g4 anti-analysis | **0.7142** | 0.6990 | 0.7015 | 0.6879 | 0.7097 | 0.6880 | 0.6975 |
+| g5 recon/scraping | 0.6701 | **0.6791** | 0.6743 | 0.6699 | 0.6721 | 0.6629 | 0.6693 |
+| g6 C2 network | 0.6436 | 0.5951 | 0.5975 | **0.6768** | 0.5953 | 0.5948 | 0.5910 |
+| g7 benign controls | 0.6859 | **0.6914** | 0.6919 | 0.6687 | 0.6799 | 0.6728 | 0.6678 |
 
-single_agent thắng lớn nhất ở g6 C2 (+0.0485) và g1 injection (+0.0306) — nhóm đòi hỏi đổi **chiến lược API** (WinINet/socket, injection) chứ không phải xoay operator cú pháp.
+single_agent thắng lớn nhất ở g6 C2 (+0.0485) và g1 injection (+0.0306) — nhóm đòi hỏi đổi **chiến lược API** (WinINet/socket, injection) chứ không phải xoay operator cú pháp. multi_agent lại thắng g6 (0.6768) nhưng sụp hoàn toàn ở g1 (0.4328, worst của bảng — Planner phân vai gây nhiễu trên mẫu injection phức tạp, 2 mẫu UNDETERMINED do code LLM sinh ra không giữ được hành vi C1).
 
 ## Bằng chứng bổ sung
 
