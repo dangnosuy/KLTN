@@ -1,0 +1,21 @@
+{
+    "filename": "test.exe",
+    "sha256": "N/A",
+    "evaluated_at": "2026-10-08T15:09:06.268373+00:00",
+    "wazuh_defend": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 0,
+        "suspicious_alerts": [],
+        "all_alerts": []
+    },
+    "execution_telemetry": {
+        "execution_status": "UNKNOWN",
+        "main_pid": null,
+        "exec_start_iso": null,
+        "exec_end_iso": null,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {}
+    }
+}

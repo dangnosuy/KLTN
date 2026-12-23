@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from pipeline.ga_only.__main__ import command_evaluator
-from pipeline.ga_only.operators import TigressPool
+from pipeline.mutators.vast_pool import load_operator_pool
 from pipeline.single_agent.__main__ import DEFAULT_BASE_URL, DEFAULT_MODEL
 from pipeline.single_agent.openai_compatible import OpenAICompatibleClient
 
@@ -19,13 +19,13 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
 
     doctor = commands.add_parser("doctor")
-    doctor.add_argument("--pool", type=Path, required=True)
+    doctor.add_argument("--pool", type=str, required=True)
     doctor.add_argument("--model", default=DEFAULT_MODEL)
     doctor.add_argument("--base-url", default=DEFAULT_BASE_URL)
 
     run = commands.add_parser("run")
     run.add_argument("source", type=Path)
-    run.add_argument("--pool", type=Path, required=True)
+    run.add_argument("--pool", type=str, required=True)
     run.add_argument("--output", type=Path, required=True)
     run.add_argument("--score-command", required=True, help="Command printing JSON with fitness; use {source} placeholder")
     run.add_argument("--population-size", type=int, default=8)
@@ -34,6 +34,7 @@ def main(argv=None):
     run.add_argument("--stagnation-patience", type=int, default=2)
     run.add_argument("--failure-rate-threshold", type=float, default=0.50)
     run.add_argument("--max-llm-calls", type=int, default=6)
+    run.add_argument("--max-llm-tokens", type=int, default=0)
     run.add_argument("--max-evaluations", type=int, default=48)
     run.add_argument("--model", default=DEFAULT_MODEL)
     run.add_argument("--base-url", default=DEFAULT_BASE_URL)
@@ -43,7 +44,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        pool = TigressPool.load(args.pool)
+        pool = load_operator_pool(args.pool)
         pool_status = pool.doctor()
 
         client = None
@@ -70,6 +71,7 @@ def main(argv=None):
             stagnation_patience=args.stagnation_patience,
             failure_rate_threshold=args.failure_rate_threshold,
             max_llm_calls=0 if args.no_llm else args.max_llm_calls,
+            max_llm_tokens=0 if args.no_llm else args.max_llm_tokens,
             max_evaluations=args.max_evaluations,
             seed=args.seed,
         )

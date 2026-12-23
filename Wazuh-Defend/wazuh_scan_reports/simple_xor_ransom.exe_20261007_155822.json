@@ -1,0 +1,73 @@
+{
+    "metadata": {
+        "filename": "simple_xor_ransom.exe",
+        "sha256": "bc3137e4f1699f2cbb8a4a6a528cd7132a159ad3c705a0db1f61aca94f68b665",
+        "md5": "b067d0f5ef90c401aa744d1e88cc54e6",
+        "file_size_bytes": 247422,
+        "evaluated_at": "2026-10-07T08:58:52.787378+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-07T08:58:14.639045+00:00",
+        "exec_end_iso": "2026-10-07T08:58:22.191108+00:00",
+        "main_pid": 8116,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "apc_injector.exe",
+                "winlogon_shell.exe",
+                "schtasks_persistence.exe",
+                "sysinfo_stealer.exe",
+                "tcp_rev_shell.exe",
+                "tcp_bind_shell.exe",
+                "basic_keylogger.exe",
+                "window_logger.exe",
+                "thread_hijack.exe",
+                "startup_folder.exe",
+                "wnd.log",
+                "clipboard_stealer.exe",
+                "rc4_ransom.exe",
+                "reg_run_persistence.exe",
+                "crt_injector.exe",
+                "http_beacon.exe",
+                "ext_spoofer.exe",
+                "keys.log",
+                "wazuh_behavior_agent.py",
+                "clip.log",
+                "sys.log",
+                "file_wiper.exe",
+                "udp_beacon.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 1,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-07T08:58:15.947Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\simple_xor_ransom.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\simple_xor_ransom.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

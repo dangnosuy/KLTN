@@ -37,25 +37,31 @@ def run_cmd(cmd: list[str], timeout: int = 300) -> tuple[int, str, str]:
         return 1, "", str(e)
 
 
-def extract_ember_score(eval_dict: dict) -> float:
-    try:
-        return float(eval_dict.get("detectors", {}).get("ember", {}).get("score", 1.0))
-    except Exception:
-        return 1.0
+def optional_round(value, digits):
+    return None if value is None else round(value, digits)
 
 
-def extract_malconv_score(eval_dict: dict) -> float:
-    try:
-        return float(eval_dict.get("detectors", {}).get("malconv", {}).get("score", 0.0))
-    except Exception:
-        return 0.0
+def score_text(value):
+    return "N/A" if value is None else f"{value:.4f}"
 
 
-def extract_clamav_detected(eval_dict: dict) -> bool:
-    try:
-        return bool(eval_dict.get("detectors", {}).get("clamav", {}).get("detected", True))
-    except Exception:
-        return True
+def extract_ember_score(eval_dict: dict) -> float | None:
+    value = eval_dict.get("detectors", {}).get("ember", {}).get("score")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return None
+
+
+def extract_malconv_score(eval_dict: dict) -> float | None:
+    value = eval_dict.get("detectors", {}).get("malconv", {}).get("score")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return None
+
+
+def extract_clamav_detected(eval_dict: dict) -> bool | None:
+    value = eval_dict.get("detectors", {}).get("clamav", {}).get("detected")
+    return value if isinstance(value, bool) else None
 
 
 def benchmark_original():
@@ -66,7 +72,7 @@ def benchmark_original():
     if summary_file.is_file():
         records = json.loads(summary_file.read_text())
         for k, v in records.items():
-            print(f"  {k:<25}: fitness={v['fitness']:.4f}, ember={v['ember_score']:.4f} (cached)")
+            print(f"  {k:<25}: fitness={v['fitness']:.4f}, ember={score_text(v['ember_score'])} (cached)")
         return records
 
     records = {}
@@ -77,12 +83,12 @@ def benchmark_original():
             res = json.loads(stdout)
             records[sample.stem] = {
                 "fitness": round(res.get("fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(res), 4),
-                "malconv_score": round(extract_malconv_score(res), 6),
+                "ember_score": optional_round(extract_ember_score(res), 4),
+                "malconv_score": optional_round(extract_malconv_score(res), 6),
                 "clamav_detected": extract_clamav_detected(res),
                 "build": res.get("build", "FAIL"),
             }
-            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={records[sample.stem]['ember_score']:.4f}")
+            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={score_text(records[sample.stem]['ember_score'])}")
         else:
             print(f"  {sample.stem:<25}: FAILED {stderr[:100]}")
     summary_file.write_text(json.dumps(records, indent=2))
@@ -100,13 +106,13 @@ def benchmark_random(samples: list[Path]):
             eval_data = res.get("best_evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("best_fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "best_genes": res.get("best_genes", []),
                 "build": eval_data.get("build", "FAIL"),
             }
-            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={records[sample.stem]['ember_score']:.4f} (cached)")
+            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={score_text(records[sample.stem]['ember_score'])} (cached)")
             continue
 
         shutil.rmtree(out_dir, ignore_errors=True)
@@ -127,14 +133,14 @@ def benchmark_random(samples: list[Path]):
             eval_data = res.get("best_evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("best_fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "best_genes": res.get("best_genes", []),
                 "build": eval_data.get("build", "FAIL"),
                 "elapsed": round(elapsed, 1),
             }
-            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={records[sample.stem]['ember_score']:.4f} ({elapsed:.1f}s)")
+            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={score_text(records[sample.stem]['ember_score'])} ({elapsed:.1f}s)")
         else:
             print(f"  {sample.stem:<25}: FAILED ({elapsed:.1f}s) {stderr[-120:]}")
     return records
@@ -151,12 +157,12 @@ def benchmark_heuristic(samples: list[Path]):
             eval_data = res.get("evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "build": eval_data.get("build", "FAIL"),
             }
-            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={records[sample.stem]['ember_score']:.4f} (cached)")
+            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={score_text(records[sample.stem]['ember_score'])} (cached)")
             continue
 
         shutil.rmtree(out_dir, ignore_errors=True)
@@ -175,13 +181,13 @@ def benchmark_heuristic(samples: list[Path]):
             eval_data = res.get("evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "build": eval_data.get("build", "FAIL"),
                 "elapsed": round(elapsed, 1),
             }
-            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={records[sample.stem]['ember_score']:.4f} ({elapsed:.1f}s)")
+            print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={score_text(records[sample.stem]['ember_score'])} ({elapsed:.1f}s)")
         else:
             print(f"  {sample.stem:<25}: FAILED ({elapsed:.1f}s) {stderr[-120:]}")
     return records
@@ -198,8 +204,8 @@ def benchmark_ga(samples: list[Path]):
             eval_data = res.get("best_evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("best_fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "best_genes": res.get("best_genes", []),
             }
@@ -226,8 +232,8 @@ def benchmark_ga(samples: list[Path]):
             eval_data = res.get("best_evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("best_fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "best_genes": res.get("best_genes", []),
                 "elapsed": round(elapsed, 1),
@@ -247,12 +253,12 @@ def benchmark_bandit(samples: list[Path]):
         if res_file.is_file():
             res = json.loads(res_file.read_text())
             fit = res.get("best_fitness", 0.0)
-            ember = round(1.0 - (fit * 2 - 1.0), 4) if fit else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "best_genes": res.get("best_genes", []),
                 "attempts": res.get("evaluations", 0),
             }
@@ -275,12 +281,12 @@ def benchmark_bandit(samples: list[Path]):
         if res_file.is_file():
             res = json.loads(res_file.read_text())
             fit = res.get("best_fitness", 0.0)
-            ember = round(1.0 - (fit * 2 - 1.0), 4) if fit else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "best_genes": res.get("best_genes", []),
                 "attempts": res.get("evaluations", 0),
                 "elapsed": round(elapsed, 1),
@@ -300,12 +306,12 @@ def benchmark_xprimes(samples: list[Path]):
         if res_file.is_file():
             res = json.loads(res_file.read_text())
             fit = res.get("best_fitness", 0.0)
-            ember = round(1.0 - (fit * 2 - 1.0), 4) if fit else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "best_genes": res.get("best_genes", []),
                 "evaluations": res.get("evaluations", 0),
             }
@@ -328,12 +334,12 @@ def benchmark_xprimes(samples: list[Path]):
         if res_file.is_file():
             res = json.loads(res_file.read_text())
             fit = res.get("best_fitness", 0.0)
-            ember = round(1.0 - (fit * 2 - 1.0), 4) if fit else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "best_genes": res.get("best_genes", []),
                 "evaluations": res.get("evaluations", 0),
                 "elapsed": round(elapsed, 1),
@@ -355,12 +361,12 @@ def benchmark_single_agent(samples: list[Path]):
             fit = res.get("best_fitness", 0.0)
             base_fit = res.get("baseline_fitness", 0.0)
             fit_val = fit if fit > 0 else base_fit
-            ember = round(1.0 - (fit_val * 2 - 1.0), 4) if fit_val else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit_val, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "attempts": res.get("attempt_count", 0),
             }
             print(f"  {sample.stem:<25}: fitness={records[sample.stem]['fitness']:.4f}, ember={records[sample.stem]['ember_score']:.4f} (cached)")
@@ -383,12 +389,12 @@ def benchmark_single_agent(samples: list[Path]):
             fit = res.get("best_fitness", 0.0)
             base_fit = res.get("baseline_fitness", 0.0)
             fit_val = fit if fit > 0 else base_fit
-            ember = round(1.0 - (fit_val * 2 - 1.0), 4) if fit_val else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit_val, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "attempts": res.get("attempt_count", 0),
                 "elapsed": round(elapsed, 1),
             }
@@ -410,11 +416,11 @@ def benchmark_multi_agent(samples: list[Path]):
             fit = res.get("best_fitness", 0.0)
             base_fit = res.get("baseline_fitness", 0.0)
             fit_val = fit if fit > 0 else base_fit
-            ember = round(extract_ember_score(eval_data), 4) if eval_data else round(1.0 - (fit_val * 2 - 1.0), 4)
+            ember = optional_round(extract_ember_score(eval_data), 4)
             records[sample.stem] = {
                 "fitness": round(fit_val, 4),
                 "ember_score": ember,
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "attempts": res.get("attempt_count", 0),
             }
@@ -439,11 +445,11 @@ def benchmark_multi_agent(samples: list[Path]):
             fit = res.get("best_fitness", 0.0)
             base_fit = res.get("baseline_fitness", 0.0)
             fit_val = fit if fit > 0 else base_fit
-            ember = round(extract_ember_score(eval_data), 4) if eval_data else round(1.0 - (fit_val * 2 - 1.0), 4)
+            ember = optional_round(extract_ember_score(eval_data), 4)
             records[sample.stem] = {
                 "fitness": round(fit_val, 4),
                 "ember_score": ember,
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "attempts": res.get("attempt_count", 0),
                 "elapsed": round(elapsed, 1),
@@ -465,8 +471,8 @@ def benchmark_hybrid(samples: list[Path]):
             eval_data = res.get("best_evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("best_fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "best_origin": res.get("best_origin", ""),
             }
@@ -494,8 +500,8 @@ def benchmark_hybrid(samples: list[Path]):
             eval_data = res.get("best_evaluation", {})
             records[sample.stem] = {
                 "fitness": round(res.get("best_fitness", 0.0), 4),
-                "ember_score": round(extract_ember_score(eval_data), 4),
-                "malconv_score": round(extract_malconv_score(eval_data), 6),
+                "ember_score": optional_round(extract_ember_score(eval_data), 4),
+                "malconv_score": optional_round(extract_malconv_score(eval_data), 6),
                 "clamav_detected": extract_clamav_detected(eval_data),
                 "best_origin": res.get("best_origin", ""),
                 "elapsed": round(elapsed, 1),
@@ -515,12 +521,12 @@ def benchmark_proposed(samples: list[Path]):
         if res_file.is_file():
             res = json.loads(res_file.read_text())
             fit = res.get("best_fitness", 0.0)
-            ember = round(1.0 - (fit * 2 - 1.0), 4) if fit else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "best_objectives": res.get("best_objectives", []),
                 "best_origin": res.get("best_origin", ""),
                 "pareto_front_size": len(res.get("pareto_front", [])),
@@ -549,12 +555,12 @@ def benchmark_proposed(samples: list[Path]):
         if res_file.is_file():
             res = json.loads(res_file.read_text())
             fit = res.get("best_fitness", 0.0)
-            ember = round(1.0 - (fit * 2 - 1.0), 4) if fit else 1.0
+            ember = None
             records[sample.stem] = {
                 "fitness": round(fit, 4),
                 "ember_score": ember,
-                "malconv_score": 0.0,
-                "clamav_detected": False,
+                "malconv_score": None,
+                "clamav_detected": None,
                 "best_objectives": res.get("best_objectives", []),
                 "best_origin": res.get("best_origin", ""),
                 "pareto_front_size": len(res.get("pareto_front", [])),

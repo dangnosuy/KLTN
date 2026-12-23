@@ -1,0 +1,73 @@
+{
+    "metadata": {
+        "filename": "basic_keylogger.exe",
+        "sha256": "N/A",
+        "md5": "N/A",
+        "file_size_bytes": 0,
+        "evaluated_at": "2026-10-07T08:56:16.375467+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "SURVIVED_TIMEOUT (20s)",
+        "exec_start_iso": "2026-10-07T08:55:15.471726+00:00",
+        "exec_end_iso": "2026-10-07T08:55:45.704150+00:00",
+        "main_pid": 12096,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "apc_injector.exe",
+                "winlogon_shell.exe",
+                "schtasks_persistence.exe",
+                "sysinfo_stealer.exe",
+                "tcp_rev_shell.exe",
+                "tcp_bind_shell.exe",
+                "window_logger.exe",
+                "thread_hijack.exe",
+                "startup_folder.exe",
+                "wnd.log",
+                "clipboard_stealer.exe",
+                "simple_xor_ransom.exe",
+                "rc4_ransom.exe",
+                "reg_run_persistence.exe",
+                "crt_injector.exe",
+                "http_beacon.exe",
+                "ext_spoofer.exe",
+                "keys.log",
+                "wazuh_behavior_agent.py",
+                "clip.log",
+                "sys.log",
+                "file_wiper.exe",
+                "udp_beacon.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 1,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-07T08:55:17.416Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\basic_keylogger.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\basic_keylogger.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

@@ -76,12 +76,19 @@ def run_method(label: str, cmd: list, out_dir: Path, timeout: int) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     timed_out = False
+    returncode = None
+    stderr = ""
     try:
-        subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(ROOT))
+        completed = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(ROOT))
+        returncode = completed.returncode
+        stderr = completed.stderr[-1000:]
     except subprocess.TimeoutExpired:
         timed_out = True
     dt = round(time.time() - t0, 1)
     rj_file = out_dir / "result.json"
+    if returncode not in (None, 0):
+        return {"fitness": None, "build": "RUN_FAIL", "error": stderr,
+                "elapsed": dt, "returncode": returncode, "timed_out": timed_out}
     if rj_file.is_file():
         try:
             rj = json.loads(rj_file.read_text())
@@ -89,6 +96,9 @@ def run_method(label: str, cmd: list, out_dir: Path, timeout: int) -> dict:
             ev = rj.get("best_evaluation") or {}
             if not ev.get("build"):
                 ev = _read_best_from_evals(out_dir, bf) or {}
+            if not isinstance(ev, dict) or ev.get("build") != "PASSED":
+                return {"fitness": None, "build": "INVALID", "error": "best evaluation is not PASSED",
+                        "elapsed": dt, "returncode": returncode, "timed_out": timed_out}
             res = {
                 "fitness": round(bf, 4),
                 "detectors": ev.get("detectors", {}),
@@ -96,12 +106,16 @@ def run_method(label: str, cmd: list, out_dir: Path, timeout: int) -> dict:
                 "origin": rj.get("best_origin", "-"),
                 "elapsed": dt, "resumed": False, "timed_out": timed_out,
                 "metrics": {"queries": rj.get("evaluations", 0), "llm_calls": rj.get("llm_calls", 0)},
+                "returncode": returncode,
             }
         except Exception as e:
-            res = {"fitness": 0.0, "build": "PARSE_FAIL", "error": str(e), "elapsed": dt}
+            res = {"fitness": None, "build": "PARSE_FAIL", "error": str(e), "elapsed": dt,
+                   "returncode": returncode}
     else:
-        res = {"fitness": 0.0, "build": "TIMEOUT" if timed_out else "FAIL", "elapsed": dt}
-    print(f"  [{label:8s}] Fit={res['fitness']:.4f} | build={res['build']} | origin={res.get('origin','-')} "
+        res = {"fitness": None, "build": "TIMEOUT" if timed_out else "FAIL", "elapsed": dt,
+               "returncode": returncode}
+    fit_text = "N/A" if res["fitness"] is None else f"{res['fitness']:.4f}"
+    print(f"  [{label:8s}] Fit={fit_text} | build={res['build']} | origin={res.get('origin','-')} "
           f"| q={res.get('metrics',{}).get('queries')} ({dt}s)", flush=True)
     return res
 

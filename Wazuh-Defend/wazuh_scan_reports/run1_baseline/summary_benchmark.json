@@ -1,0 +1,181 @@
+{
+    "evaluated_at": "2026-10-06T09:37:28.695953Z",
+    "total_samples": 19,
+    "detected": 0,
+    "evaded": 19,
+    "detection_rate_pct": 0.0,
+    "evasion_rate_pct": 100.0,
+    "results": [
+        {
+            "filename": "apc_injector.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 2,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "basic_keylogger.exe",
+            "status": "SURVIVED_TIMEOUT (20s)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "clipboard_stealer.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 2,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "crt_injector.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 2,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "ext_spoofer.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "file_wiper.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "http_beacon.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "rc4_ransom.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 2,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "reg_run_persistence.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 2,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "schtasks_persistence.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 3,
+            "top_rule": "L4: Windows command prompt started by an abnormal proc",
+            "mitre": []
+        },
+        {
+            "filename": "simple_xor_ransom.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "startup_folder.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "sysinfo_stealer.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "tcp_bind_shell.exe",
+            "status": "SURVIVED_TIMEOUT (20s)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "tcp_rev_shell.exe",
+            "status": "TERMINATED (Exit code: 1)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "thread_hijack.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 2,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "udp_beacon.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "window_logger.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 1,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        },
+        {
+            "filename": "winlogon_shell.exe",
+            "status": "EXITED_NORMAL (Code: 0)",
+            "detected": false,
+            "suspicious_count": 0,
+            "total_alerts": 2,
+            "top_rule": "L3: A process was created.",
+            "mitre": []
+        }
+    ]
+}

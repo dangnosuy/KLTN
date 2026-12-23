@@ -1,0 +1,29 @@
+{
+    "metadata": {
+        "filename": "msf.exe",
+        "sha256": "d201e8e2300f2e704d30b102579ff6e20fcab331a90866347c1f9fb639edafb8",
+        "md5": "a10454d129ddeba6f8b60c31cff7f291",
+        "file_size_bytes": 7680,
+        "evaluated_at": "2026-10-07T10:58:42.469035+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "UNKNOWN",
+        "exec_start_iso": "2026-10-07T10:58:11.663503+00:00",
+        "exec_end_iso": "2026-10-07T10:58:12.187115+00:00",
+        "main_pid": null,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 0,
+        "suspicious_alerts": [],
+        "all_alerts": []
+    }
+}

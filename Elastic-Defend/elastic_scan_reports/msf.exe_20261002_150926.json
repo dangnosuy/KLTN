@@ -1,0 +1,49 @@
+{
+    "filename": "msf.exe",
+    "sha256": "e3b4fab0842423b48b6bc07c02f09c6082db95b52af84495b692cdf5f2f7392e",
+    "md5": "a1b2998e5a4d73994460a7896416024f",
+    "file_size_bytes": 7680,
+    "execution_status": "TERMINATED (Exit code: 3221226505)",
+    "elastic_behavior_detected": false,
+    "elastic_behavior_alert_count": 0,
+    "elastic_alerts": [],
+    "child_processes": [
+        {
+            "ProcessId": 9256,
+            "Name": "msf.exe",
+            "CommandLine": "C:\\Elastic_Testing\\run_1790928558\\msf.exe"
+        },
+        {
+            "ProcessId": 8832,
+            "Name": "WerFault.exe",
+            "CommandLine": "C:\\WINDOWS\\SysWOW64\\WerFault.exe -u -p 13648 -s 328"
+        }
+    ],
+    "network_connections": [
+        {
+            "LocalAddress": "0.0.0.0",
+            "LocalPort": 56634,
+            "RemoteAddress": "0.0.0.0",
+            "RemotePort": 0,
+            "State": 100
+        },
+        {
+            "LocalAddress": "192.168.183.136",
+            "LocalPort": 56634,
+            "RemoteAddress": "192.168.183.1",
+            "RemotePort": 5555,
+            "State": 5
+        }
+    ],
+    "decoy_file_modifications": {
+        "created": [],
+        "modified": [],
+        "deleted": []
+    },
+    "execution_telemetry": {
+        "main_pid": 13648,
+        "exec_start_iso": "2026-10-02T08:09:18.744905+00:00",
+        "exec_end_iso": "2026-10-02T08:09:26.329077+00:00",
+        "observation_timeout_sec": 20
+    }
+}

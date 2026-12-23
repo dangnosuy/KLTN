@@ -1,0 +1,97 @@
+{
+    "metadata": {
+        "filename": "winlogon_shell.exe",
+        "sha256": "1f6364150fc2f637d362fdb21963977948b8bcf330bef25b70aaea865a7353f1",
+        "md5": "3d302ab8e5bcb96872bd739b55a6a213",
+        "file_size_bytes": 245795,
+        "evaluated_at": "2026-10-06T09:37:26.234981+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-06T09:36:48.643342+00:00",
+        "exec_end_iso": "2026-10-06T09:36:56.343701+00:00",
+        "main_pid": 1364,
+        "child_processes": [
+            {
+                "ProcessId": 4516,
+                "Name": "Notepad.exe",
+                "CommandLine": "notepad.exe"
+            }
+        ],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "sysinfo_stealer.exe",
+                "wnd.log",
+                "udp_beacon.exe",
+                "reg_run_persistence.exe",
+                "window_logger.exe",
+                "tcp_rev_shell.exe",
+                "simple_xor_ransom.exe",
+                "crt_injector.exe",
+                "clipboard_stealer.exe",
+                "schtasks_persistence.exe",
+                "tcp_bind_shell.exe",
+                "basic_keylogger.exe",
+                "thread_hijack.exe",
+                "clip.log",
+                "startup_folder.exe",
+                "file_wiper.exe",
+                "http_beacon.exe",
+                "rc4_ransom.exe",
+                "apc_injector.exe",
+                "ext_spoofer.exe",
+                "keys.log",
+                "sys.log"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 2,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-06T09:36:49.444Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\winlogon_shell.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\winlogon_shell.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            },
+            {
+                "timestamp": "2026-10-06T09:36:49.466Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\winlogon_shell.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\winlogon_shell.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

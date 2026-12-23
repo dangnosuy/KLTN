@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full 5-engine score daemon: clamav, ember, malconv (subprocess) + defender, cape (persistent scanners).
+"""Weighted score daemon: clamav, ember (subprocess) + defender, cape (persistent scanners).
 Keeps one Defender VM session + CAPE connection alive across evaluations.
 Protocol: POST /score {"source": "/abs/path.c"} -> {"fitness": ..., "build": ..., "detectors": {...}}"""
 from __future__ import annotations
@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import time
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -68,7 +69,7 @@ def static_part(source: Path) -> dict:
             return json.loads(p.stdout)
         except Exception:
             pass
-    return {"fitness": 0.0, "build": "BUILD_FAIL", "error": (p.stderr or p.stdout)[-300:]}
+    return {"fitness": None, "build": "BUILD_FAIL", "error": (p.stderr or p.stdout)[-300:]}
 
 
 def get_scanners():
@@ -76,14 +77,14 @@ def get_scanners():
         return STATE["scanners"]
     sys.path.insert(0, str(ROOT))
     from pipeline.detectors.core import load_config
-    from pipeline.detectors.defender import DefenderScanner
+    from pipeline.detectors.hybrid_analysis import HybridAnalysisScanner
     from pipeline.detectors.cape import CapeScanner
 
     cfg = load_config(ROOT / "pipeline/detectors/config.e4.json")
-    defender = DefenderScanner(cfg)
+    hybrid_analysis = HybridAnalysisScanner(cfg)
     cape = CapeScanner(cfg)
-    STATE["scanners"] = (defender, cape)
-    log("scanners created (defender session will revert on first scan)")
+    STATE["scanners"] = (hybrid_analysis, cape)
+    log("scanners created (hybrid_analysis replaces defender as 5th engine)")
     return STATE["scanners"]
 
 
@@ -176,6 +177,8 @@ def defender_part(defender, exe: Path, sha: str) -> dict:
     last_err = ""
     heal_tries = 0
     for attempt in range(12):
+        # Re-acquire: a poisoned session gets recreated below and stored in STATE.
+        defender = STATE.get("scanners", (defender, None))[0] or defender
         try:
             d = defender.scan(artifact)
             if d.get("status") == "COMPLETED":
@@ -198,6 +201,21 @@ def defender_part(defender, exe: Path, sha: str) -> dict:
             if heal_defender_prefs():
                 time.sleep(2)
                 continue
+        # Poisoned session: the scanner object is permanently unsafe (poisoned=True
+        # latches on first scan/cleanup failure). The error message itself says
+        # "start a new invocation" — recreate the scanner (fresh object reverts
+        # to the snapshot on its first scan).
+        if "session is unsafe" in last_err:
+            log("defender session poisoned -> recreating DefenderScanner (fresh revert)")
+            try:
+                from pipeline.detectors.core import load_config
+                from pipeline.detectors.defender import DefenderScanner
+                cfg = load_config(ROOT / "pipeline/detectors/config.e4.json")
+                defender = DefenderScanner(cfg)
+                cape_ref = STATE.get("scanners", (None, None))[1]
+                STATE["scanners"] = (defender, cape_ref)
+            except Exception as recreErr:
+                log(f"defender scanner recreate failed: {recreErr}")
         log(f"defender not ready (attempt {attempt+1}): {last_err}; sleeping 45s")
         time.sleep(45)
     raise RuntimeError(f"defender failed after retries: {last_err}")
@@ -206,13 +224,18 @@ def defender_part(defender, exe: Path, sha: str) -> dict:
 def cape_part(cape, exe: Path, sha: str, workdir: Path) -> dict:
     artifacts = [{"name": exe.name, "role": "primary", "path": str(exe), "sha256": sha}]
     for dll in exe.parent.glob("*.dll"):
-        artifacts.append({"name": dll.name, "role": "companion", "path": str(dll), "sha256": sha})
+        artifacts.append({
+            "name": dll.name,
+            "role": "companion",
+            "path": str(dll),
+            "sha256": hashlib.sha256(dll.read_bytes()).hexdigest(),
+        })
     sample = {"name": exe.name, "artifacts": artifacts, "package_sha256": sha}
     return cape_scan_with_heal(cape, sample, workdir)
 
 
 def dynamic_part(exe: Path, workdir: Path) -> dict:
-    defender, cape = get_scanners()
+    hybrid_analysis, cape = get_scanners()
     ensure_cape_machine()
     sha = __import__("hashlib").sha256(exe.read_bytes()).hexdigest()
     # Pre-stop VM1 BEFORE any parallel activity: cuckoo's own revert on VM1
@@ -228,11 +251,12 @@ def dynamic_part(exe: Path, workdir: Path) -> dict:
     out: dict = {}
     errors: dict = {}
 
-    def run_defender() -> None:
+    def run_hybrid_analysis() -> None:
         try:
-            out["defender"] = defender_part(defender, exe, sha)
+            artifact = {"name": exe.name, "role": "primary", "path": str(exe), "sha256": sha}
+            out["hybrid_analysis"] = hybrid_analysis.scan(artifact)
         except Exception as err:
-            errors["defender"] = err
+            errors["hybrid_analysis"] = err
 
     def run_cape() -> None:
         try:
@@ -240,12 +264,12 @@ def dynamic_part(exe: Path, workdir: Path) -> dict:
         except Exception as err:
             errors["cape"] = err
 
-    t_def = threading.Thread(target=run_defender, daemon=True)
+    t_ha = threading.Thread(target=run_hybrid_analysis, daemon=True)
     t_cape = threading.Thread(target=run_cape, daemon=True)
-    log(f"parallel dynamic: defender(VM2) || cape(VM1) for {exe.name}")
-    t_def.start()
+    log(f"parallel dynamic: hybrid_analysis(network) || cape(VM1) for {exe.name}")
+    t_ha.start()
     t_cape.start()
-    t_def.join()
+    t_ha.join()
     t_cape.join()
     if errors:
         name, err = next(iter(errors.items()))
@@ -270,7 +294,7 @@ def merge(static: dict, dynamic: dict) -> dict:
         }
     build = static.get("build", "BUILD_FAIL")
     dstatus = {k: v.get("status") for k, v in detectors.items()}
-    if any(v != "COMPLETED" for k, v in dstatus.items() if k in ("cape", "defender")):
+    if any(v != "COMPLETED" for k, v in dstatus.items() if k in ("cape", "hybrid_analysis")):
         build = "UNDETERMINED" if build == "PASSED" else build
     # Match static_score.py aggregation EXACTLY:
     #   cape:  comp = 1 - malscore/10 ; others: comp = 1 - score ; fallback float(not detected)
@@ -299,18 +323,19 @@ def score(source: Path) -> dict:
             st = static_part(source)
             if st.get("build") != "PASSED":
                 log(f"{source.name}: static/C1 fail -> {st.get('build')}")
-                return {"fitness": 0.0, "build": st.get("build", "BUILD_FAIL"),
-                        "detectors": st.get("detectors", {}), "error": st.get("error", "")}
+                return {"fitness": None, "build": st.get("build", "BUILD_FAIL"),
+                        "detectors": st.get("detectors", {}),
+                        "error": st.get("error", "") or st.get("compiler_stderr", "")}
             exe = compile_exe(source, workdir)
             dyn = dynamic_part(exe, workdir)
             res = merge(st, dyn)
             log(f"{source.name}: fitness={res['fitness']:.4f} build={res['build']} "
-                f"defender={res['detectors'].get('defender',{}).get('verdict')} "
+                f"hybrid_analysis={res['detectors'].get('hybrid_analysis',{}).get('verdict')} "
                 f"cape={res['detectors'].get('cape',{}).get('verdict')}")
             return res
         except Exception as err:
             log(f"{source.name}: ERROR {type(err).__name__}: {str(err)[:200]}")
-            return {"fitness": 0.0, "build": "UNDETERMINED", "error": str(err)[:300]}
+            return {"fitness": None, "build": "UNDETERMINED", "error": str(err)[:300]}
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
@@ -335,7 +360,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         except Exception as err:
-            body = json.dumps({"fitness": 0.0, "build": "ERROR", "error": str(err)[:300]}).encode()
+            body = json.dumps({"fitness": None, "build": "ERROR", "error": str(err)[:300]}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))

@@ -169,6 +169,61 @@ class GAOnlyTests(unittest.TestCase):
             self.assertAlmostEqual(result["fitness"], 0.9)
             self.assertEqual(result["detectors"]["cape"]["score"], 1.0)
 
+    def test_static_score_weighted_includes_malconv(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+
+            def compile_candidate(command, **kwargs):
+                Path(command[-1]).write_bytes(b"MZ test")
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            def scan_static(_scanner, engine, _artifact):
+                if engine == "ember":
+                    return {"status": "COMPLETED", "verdict": "DETECTED", "detected": True, "score": 0.6, "threshold": 0.5}
+                if engine == "malconv":
+                    return {"status": "COMPLETED", "verdict": "NO_ALERT", "detected": False, "score": 0.0, "threshold": 0.5}
+                return {"status": "COMPLETED", "verdict": "NO_ALERT", "detected": False, "threat_names": []}
+
+            def scan_cape(_scanner, _sample, _directory):
+                return {"status": "COMPLETED", "verdict": "DETECTED", "detected": True, "score": 5.0, "threshold": 4.0}
+
+            with patch("pipeline.ga_only.static_score.shutil.which", return_value="compiler"), \
+                 patch("pipeline.ga_only.static_score.subprocess.run", side_effect=compile_candidate), \
+                 patch("pipeline.ga_only.static_score.StaticScanner.scan", new=scan_static), \
+                 patch("pipeline.detectors.cape.CapeScanner.scan", new=scan_cape):
+                res_static = score_source(source, engines=("clamav", "ember", "malconv"), weighted=True)
+                res_hybrid = score_source(source, engines=("clamav", "ember", "malconv", "cape"), weighted=True)
+
+            # Static weighted: (0.20*1.0 + 0.65*0.4 + 0.15*1.0) = 0.61
+            self.assertAlmostEqual(res_static["fitness"], 0.61)
+            # Hybrid weighted: (0.15*1.0 + 0.40*0.4 + 0.05*1.0 + 0.40*0.5) = 0.56
+            self.assertAlmostEqual(res_hybrid["fitness"], 0.56)
+            self.assertIn("weights", res_hybrid)
+            self.assertEqual(res_hybrid["weights"]["malconv"], 0.05)
+
+    def test_required_c1_verifier_exception_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "sample.c"
+            source.write_text('#include "c1_proof.h"\nint main(void) { return 0; }\n', encoding="utf-8")
+
+            def compile_candidate(command, **kwargs):
+                Path(command[-1]).write_bytes(b"MZ test")
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            with patch("pipeline.ga_only.static_score.shutil.which", return_value="compiler"), \
+                 patch("pipeline.ga_only.static_score.subprocess.run", side_effect=compile_candidate), \
+                 patch("sources.pipeline.vmrun_verifier.verify_single_sample", side_effect=RuntimeError("VM unavailable")), \
+                 patch("pipeline.ga_only.static_score.StaticScanner.scan") as scan:
+                result = score_source(source)
+
+            self.assertEqual(result["build"], "UNDETERMINED")
+            self.assertEqual(result["c1_verifier"]["status"], "UNDETERMINED")
+            self.assertIn("VM unavailable", result["c1_verifier"]["details"])
+            scan.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

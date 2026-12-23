@@ -1,0 +1,23 @@
+{
+    "filename": "bypass_v4.exe",
+    "sha256": "36fb4feb969628336102e9bcad3f41271b11e9e05e2ed2083a56e010e63ea757",
+    "md5": "a4c81467112a3bf1d721f65c8bc673cf",
+    "file_size_bytes": 922112,
+    "execution_status": "TERMINATED (Exit code: 4294967295)",
+    "elastic_behavior_detected": false,
+    "elastic_behavior_alert_count": 0,
+    "elastic_alerts": [],
+    "child_processes": [],
+    "network_connections": [],
+    "decoy_file_modifications": {
+        "created": [],
+        "modified": [],
+        "deleted": []
+    },
+    "execution_telemetry": {
+        "main_pid": 13700,
+        "exec_start_iso": "2026-10-02T07:57:15.643601+00:00",
+        "exec_end_iso": "2026-10-02T07:57:22.697152+00:00",
+        "observation_timeout_sec": 20
+    }
+}

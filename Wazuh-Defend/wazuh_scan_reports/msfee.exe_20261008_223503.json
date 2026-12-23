@@ -1,0 +1,40 @@
+{
+    "filename": "msfee.exe",
+    "sha256": "7e01aa0b1fea6449035cf3475918a8a03e22605723efe9d43ceab4417501ea4e",
+    "evaluated_at": "2026-10-08T15:35:03.011566+00:00",
+    "wazuh_defend": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 0,
+        "suspicious_alerts": [],
+        "all_alerts": []
+    },
+    "execution_telemetry": {
+        "execution_status": "UNKNOWN",
+        "main_pid": 14240,
+        "exec_start_iso": "2026-10-08T15:34:05.879096+00:00",
+        "exec_end_iso": "2026-10-08T15:34:32.796585+00:00",
+        "child_processes": [],
+        "network_connections": [
+            {
+                "LocalAddress": "0.0.0.0",
+                "LocalPort": 60296,
+                "RemoteAddress": "0.0.0.0",
+                "RemotePort": 0,
+                "State": 100
+            },
+            {
+                "LocalAddress": "192.168.183.136",
+                "LocalPort": 60296,
+                "RemoteAddress": "192.168.183.1",
+                "RemotePort": 5555,
+                "State": 3
+            }
+        ],
+        "decoy_file_modifications": {
+            "created": [],
+            "modified": [],
+            "deleted": []
+        }
+    }
+}

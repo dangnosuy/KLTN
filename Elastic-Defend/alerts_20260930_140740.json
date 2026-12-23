@@ -1,0 +1,13 @@
+[
+  {
+    "timestamp": "2026-09-30T06:57:36.231Z",
+    "rule_name": "Malware Detection Alert",
+    "severity": "critical",
+    "risk_score": 99,
+    "host": "desktop-sofksin",
+    "process_name": "powershell.exe",
+    "file_path": "C:\\Users\\hongu\\Downloads\\test-malware.exe",
+    "file_hash_sha256": "8b3f191819931d1f2cef7289239b5f77c00b079847b9c2636e56854d1e5eff71",
+    "reason": "malware, intrusion_detection, file event with process powershell.exe, parent process WindowsTerminal.exe, file test-malware.exe, by hongu on desktop-sofksin created critical alert Malware Detection Alert."
+  }
+]

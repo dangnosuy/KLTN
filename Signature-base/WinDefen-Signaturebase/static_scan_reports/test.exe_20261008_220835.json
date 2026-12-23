@@ -1,0 +1,14 @@
+{
+    "filename": "test.exe",
+    "sha256": "N/A",
+    "md5": "N/A",
+    "file_size_bytes": 0,
+    "evaluated_at": "2026-10-08T15:08:35.589720+00:00",
+    "defender_static": {
+        "detected": false,
+        "status": "UNKNOWN",
+        "events": [],
+        "system_info": {}
+    },
+    "windows_defender": null
+}

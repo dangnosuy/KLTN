@@ -12,9 +12,9 @@ from pipeline.detectors.core import ROOT, digest, load_config
 from pipeline.detectors.static import StaticScanner
 
 
-BALANCED_STATIC_WEIGHTS = {"ember": 0.70, "clamav": 0.20, "malconv": 0.10}
+BALANCED_STATIC_WEIGHTS = {"ember": 0.65, "clamav": 0.20, "malconv": 0.15}
 BALANCED_HYBRID_WEIGHTS = {"ember": 0.40, "cape": 0.40, "clamav": 0.15, "malconv": 0.05}
-BALANCED_FULL_WEIGHTS = {"ember": 0.35, "cape": 0.35, "defender": 0.20, "clamav": 0.05, "malconv": 0.05}
+BALANCED_FULL_WEIGHTS = {"ember": 0.35, "cape": 0.35, "hybrid_analysis": 0.20, "clamav": 0.05, "malconv": 0.05}
 
 
 def score_source(
@@ -114,7 +114,17 @@ def score_source(
                             "c1_verifier": c1_res,
                         }
             except Exception as verif_err:
-                pass  # Fallback to detector scan if verifier encounters infrastructure warning
+                # A marked C1 sample is invalid when proof acquisition itself
+                # failed. Continuing would mix an unverified behavior result
+                # with static measurements and make the row look complete.
+                return {
+                    "fitness": 0.0,
+                    "build": "UNDETERMINED",
+                    "c1_verifier": {
+                        "status": "UNDETERMINED",
+                        "details": f"Verifier exception: {type(verif_err).__name__}: {verif_err}",
+                    },
+                }
 
         config = load_config()
         scanner = StaticScanner(config)
@@ -147,6 +157,11 @@ def score_source(
                 from pipeline.detectors.defender import DefenderScanner
                 defender_scanner = DefenderScanner(config)
                 reports["defender"] = defender_scanner.scan(artifact)
+            elif engine == "hybrid_analysis":
+                from pipeline.detectors.hybrid_analysis import HybridAnalysisScanner
+                ha_scanner = HybridAnalysisScanner(config)
+                ha_artifact = {"name": executable.name, "role": "primary", "path": str(executable), "sha256": digest(executable)}
+                reports["hybrid_analysis"] = ha_scanner.scan(ha_artifact)
             else:
                 reports[engine] = scanner.scan(engine, artifact)
         failures = {engine: report for engine, report in reports.items() if report["status"] != "COMPLETED"}
@@ -156,7 +171,7 @@ def score_source(
         components = []
         engine_weights = []
         weight_map = (
-            BALANCED_FULL_WEIGHTS if "defender" in reports
+            BALANCED_FULL_WEIGHTS if ("hybrid_analysis" in reports or "defender" in reports)
             else BALANCED_HYBRID_WEIGHTS if "cape" in reports
             else BALANCED_STATIC_WEIGHTS
         ) if weighted else None
@@ -166,7 +181,7 @@ def score_source(
             else:
                 comp = 1.0 - report["score"] if "score" in report else float(not report["detected"])
             components.append(comp)
-            engine_weights.append(weight_map.get(engine, 1.0) if weight_map else 1.0)
+            engine_weights.append(weight_map.get(engine, 0.0) if weight_map else 1.0)
 
         total_w = sum(engine_weights) or 1.0
         fitness = sum(c * w for c, w in zip(components, engine_weights)) / total_w
@@ -191,7 +206,7 @@ def main(argv=None):
     parser.add_argument("--weighted", action="store_true", help="Use balanced weights (EMBER+CAPE prioritized over MalConv)")
     args = parser.parse_args(argv)
     engines = tuple(item.strip() for item in args.engines.split(",") if item.strip())
-    valid_engines = {"clamav", "ember", "malconv", "defender", "cape"}
+    valid_engines = {"clamav", "ember", "malconv", "defender", "cape", "hybrid_analysis"}
     if not engines or set(engines) - valid_engines:
         parser.error(f"--engines must contain only {', '.join(sorted(valid_engines))}")
     try:

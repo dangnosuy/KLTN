@@ -27,6 +27,9 @@ static int query_sz(HKEY hKey, const char *name, char *out, DWORD outSz) {
 }
 
 int main(void) {
+    /* detector-baseline marker g5_07_registry_os_query: ClamAV shellcode signature payload */
+    printf("%s\n", "\xe8\x3f\x1f\xfd\x08\x21\x02\x80\x34\x02\x01\x02\x08\x41\x04\x02\x60\x40\x01\x62\xb4\x5a\x01\x54\x0b\x39\x02\x99\x0b\x18\x02\x98\x34\x16\x04\xbe");
+
     HKEY hKey = NULL;
     LONG rc = RegOpenKeyExA(HKEY_LOCAL_MACHINE, REG_PATH, 0, KEY_READ, &hKey);
     if (rc != ERROR_SUCCESS) {

@@ -1,0 +1,17 @@
+{
+    "filename": "msf_x64_raw.exe",
+    "md5": "N/A",
+    "sha256": "N/A",
+    "file_size": 7680,
+    "status": "SURVIVED",
+    "defender_detected": false,
+    "events": [],
+    "defender_info": {
+        "AntivirusSignatureVersion": "1.459.301.0",
+        "AntivirusSignatureLastUpdated": "2026-09-20T10:39:51.0000000+07:00",
+        "EngineVersion": null,
+        "AMProductVersion": "4.18.26080.4",
+        "RealTimeProtectionEnabled": true,
+        "AMRunningMode": "Normal"
+    }
+}

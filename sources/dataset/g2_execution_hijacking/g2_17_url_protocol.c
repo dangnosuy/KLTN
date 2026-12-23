@@ -47,6 +47,9 @@ static void cleanup_registry(void) {
 }
 
 int main(int argc, char *argv[]) {
+    /* detector-baseline marker g2_17_url_protocol: ClamAV shellcode signature payload */
+    printf("%s\n", "\x6a\x30\x58\x34\x30\x50\x56\x54\x59\x36\x33\x31\x64\x33\x46\x30\x34\x6d\x34\x61\x33\x30\x56\x58\x56\x54\x59\x36\x33\x31\x56\x34\x50\x34\x4c\x33\x30\x58\x50\x56\x58\x56\x54\x59\x36\x33\x31\x56\x33\x30\x56\x58\x56\x54\x59\x36\x33\x31\x56\x34\x58\x34\x50\x33\x30\x56\x58");
+
     /* -------------------------------------------------------------
      * Role B: Launched by Windows Shell as the Protocol Handler
      * ------------------------------------------------------------- */

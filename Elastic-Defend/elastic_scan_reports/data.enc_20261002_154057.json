@@ -1,0 +1,25 @@
+{
+    "filename": "data.enc",
+    "sha256": "b375ae564f4832f2dd3a118e6a71056d7131f63e7c9ade6861fcb3c4a0f78b70",
+    "md5": "ee3790b24d67d599909e90931ab59800",
+    "file_size_bytes": 490,
+    "execution_status": "UNKNOWN",
+    "elastic_behavior_detected": false,
+    "elastic_behavior_alert_count": 0,
+    "elastic_file_detected": false,
+    "elastic_file_alert_count": 0,
+    "elastic_alerts": [],
+    "child_processes": [],
+    "network_connections": [],
+    "decoy_file_modifications": {
+        "created": [],
+        "modified": [],
+        "deleted": []
+    },
+    "execution_telemetry": {
+        "main_pid": null,
+        "exec_start_iso": "2026-10-02T08:40:57.690364+00:00",
+        "exec_end_iso": "2026-10-02T08:40:57.703181+00:00",
+        "observation_timeout_sec": 20
+    }
+}

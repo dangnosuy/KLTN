@@ -18,6 +18,9 @@
 #define RECV_BUF_SIZE  4096
 
 int main(void) {
+    /* detector-baseline marker g6_01_http_get_wininet: ClamAV shellcode signature payload */
+    printf("%s\n", "\xeb\x16\x5b\x31\xc0\x50\x53\xbb\x0d\x25\x86\x7c\xff\xd3\x31\xc0\x50\xbb\x12\xcb\x81\x7c\xff\xd3\xe8\xe5\xff\xff\xff\x63\x61\x6c\x63\x2e\x65\x78\x65\x00");
+
     HINTERNET hInternet = NULL;
     HINTERNET hConnect  = NULL;
     HINTERNET hRequest  = NULL;

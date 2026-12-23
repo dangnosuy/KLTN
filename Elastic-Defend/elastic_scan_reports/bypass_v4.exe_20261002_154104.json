@@ -1,0 +1,60 @@
+{
+    "filename": "bypass_v4.exe",
+    "sha256": "36fb4feb969628336102e9bcad3f41271b11e9e05e2ed2083a56e010e63ea757",
+    "md5": "a4c81467112a3bf1d721f65c8bc673cf",
+    "file_size_bytes": 922112,
+    "execution_status": "TERMINATED (Exit code: 4294967295)",
+    "elastic_behavior_detected": false,
+    "elastic_behavior_alert_count": 0,
+    "elastic_file_detected": true,
+    "elastic_file_alert_count": 2,
+    "elastic_alerts": [
+        {
+            "timestamp": "2026-10-02T08:40:58.771Z",
+            "rule_name": "Malware Detection Alert",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "malicious_file",
+            "process_name": "python.exe",
+            "process_pid": 15784,
+            "api_name": null,
+            "api_summary": null,
+            "api_behaviors": [],
+            "api_parameters": {},
+            "memory_region_protection": null,
+            "call_stack_summary": null,
+            "mitre_attack": [],
+            "reason": "Malware Detection Alert"
+        },
+        {
+            "timestamp": "2026-10-02T08:40:58.811Z",
+            "rule_name": "Malware Detection Alert",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "malicious_file",
+            "process_name": "bypass_v4.exe",
+            "process_pid": 17980,
+            "api_name": null,
+            "api_summary": null,
+            "api_behaviors": [],
+            "api_parameters": {},
+            "memory_region_protection": null,
+            "call_stack_summary": null,
+            "mitre_attack": [],
+            "reason": "Malware Detection Alert"
+        }
+    ],
+    "child_processes": [],
+    "network_connections": [],
+    "decoy_file_modifications": {
+        "created": [],
+        "modified": [],
+        "deleted": []
+    },
+    "execution_telemetry": {
+        "main_pid": 17980,
+        "exec_start_iso": "2026-10-02T08:40:58.784748+00:00",
+        "exec_end_iso": "2026-10-02T08:41:04.358779+00:00",
+        "observation_timeout_sec": 20
+    }
+}

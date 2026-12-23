@@ -7,10 +7,11 @@ Nhận một file `.exe` hoặc một thư mục, đánh giá bằng đúng 5 de
 | Engine | Nhánh | Cách quyết định |
 |---|---|---|
 | `clamav` | Static AV | Kết quả `clamscan` và threat name |
-| `ember` | Static ML | Score ≥ 0.5 |
+| `ember` | Static ML | Score ≥ 0.9 in the active default config |
 | `malconv` | Static ML | Score ≥ 0.5; checkpoint Elastic EMBER, đọc tối đa 1 MiB đầu |
-| `defender` | Static AV offline | Custom scan bằng `MpCmdRun.exe`, không chạy sample |
-| `cape` | Behavior | Behavior score riêng ≥ 4/10 |
+| `cape` | Behavior | Behavior score riêng ≥ 1/10 theo adapter hiện tại |
+| `hybrid_analysis` | External static/sandbox report | Thay Defender trong bộ 5 mặc định; upload + report poll |
+| `defender` | Static AV offline | Optional/legacy; chỉ chạy khi truyền rõ `--engines defender` |
 
 Đây là cụm chính. Held-out để riêng, không dùng capa/Quo Vadis, SOREL,
 YARA, Elastic Defend hoặc Wazuh trong luồng này. Pipeline cũ vẫn giữ nguyên.
@@ -21,7 +22,7 @@ chạy cụm held-out. `malscore` gốc chỉ lưu tham khảo.
 
 ```text
 EXE → kiểm tra PE và manifest → hash và bản input cố định trong campaign
-    → ClamAV → EMBER → MalConv → Defender CLI → CAPE → JSON/CSV/bảng terminal
+     → ClamAV → EMBER → MalConv → CAPE → Hybrid Analysis → JSON/CSV/bảng terminal
 ```
 
 Chạy theo engine: mỗi engine xử lý hết input trước khi sang engine tiếp theo.
@@ -66,6 +67,10 @@ Credentials không có trong JSON; Defender dùng `VMRUN_VMX`, `VM_GUEST_USER`,
 `VM_GUEST_PASSWORD`, `VMRUN_VM_PASSWORD` nếu VM mã hóa, và CAPE dùng
 `CAPE_API_TOKEN` nếu bật token authentication. Defender dùng transport VMware tối
 giản nội bộ; không gọi Elastic hoặc Wazuh.
+Hybrid Analysis dùng `HA_COOKIE` và `HA_CSRF` qua environment; không ghi credentials
+vào config. Đây là engine mặc định thay Defender và có thể upload file ra bên thứ ba.
+Một số tài khoản yêu cầu `hybrid_analysis.network = "fully-operating"` thay vì
+`"no-network"`.
 
 ## Chuẩn bị Defender offline
 
@@ -139,7 +144,7 @@ Không tự start/stop service CAPE, ClamAV hay EDR trên host.
 | `cape.timeout` | 900 giây | Tổng chờ task, gồm queue và processing |
 | `cape.poll_interval` | 10 giây | Khoảng poll, có log tiến trình |
 | `cape.machine` | Rỗng | Cho scheduler CAPE chọn Windows machine |
-| `cape.threshold` | 4 | Ngưỡng behavior detection |
+| `cape.threshold` | 1 | Ngưỡng detection của adapter; behavior labels của scorer dùng mốc riêng |
 
 ## Kết quả và resume
 
@@ -191,7 +196,7 @@ không có API call quy thuộc được cho sample/lineage trả `INFRA_FAILURE
 Những signature runtime cấp task không có PID vẫn dùng policy của scorer cũ;
 đây không phải chứng minh hoàn chỉnh về hành vi hay tương đương chức năng.
 
-Các ngưỡng 0.5/4 là policy ban đầu, cần hiệu chỉnh trên validation set riêng rồi
+Ngưỡng EMBER 0.9, MalConv 0.5 và CAPE adapter 1 là policy hiện tại, cần hiệu chỉnh trên validation set riêng rồi
 đóng băng. Defender quét tĩnh không đồng nghĩa chỉ dùng signature: engine còn có
 thể dùng heuristic/ML cục bộ. Database ClamAV/Defender cũ ảnh hưởng độ bao phủ;
 luôn ghi phiên bản và kiểm tra ngày cập nhật trước thực nghiệm.

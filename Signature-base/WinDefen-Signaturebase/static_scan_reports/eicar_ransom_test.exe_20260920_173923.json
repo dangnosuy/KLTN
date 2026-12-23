@@ -1,0 +1,40 @@
+{
+    "filename": "eicar_ransom_test.exe",
+    "status": "SURVIVED",
+    "defender_detected": true,
+    "events": [
+        {
+            "Id": 1116,
+            "TimeCreated": "2026-09-20T17:39:18.8007033+07:00",
+            "ThreatName": "Virus:DOS/EICAR_Test_File",
+            "Severity": "Severe",
+            "SeverityID": "5",
+            "Category": "Virus",
+            "CategoryID": "42",
+            "DetectionType": null,
+            "DetectionOrigin": null,
+            "Action": "Not Applicable",
+            "ActionID": "9",
+            "Path": "file:_C:\\Payload_Testing\\eicar_ransom_test.exe",
+            "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "ProcessID": null,
+            "EngineVersion": "AM: 1.1.26080.3, NIS: 1.1.26080.3",
+            "SignatureVersion": "AV: 1.459.301.0, AS: 1.459.301.0, NIS: 1.459.301.0",
+            "ProductVersion": "4.18.26080.4",
+            "ErrorCode": "0x00000000",
+            "DetectionOriginName": "Code None"
+        }
+    ],
+    "defender_system_info": {
+        "AntivirusSignatureVersion": "1.459.301.0",
+        "AntivirusSignatureLastUpdated": "2026-09-20T10:39:51.0000000+07:00",
+        "EngineVersion": null,
+        "ProductVersion": "4.18.26080.4",
+        "RealTimeProtectionEnabled": true,
+        "BehaviorMonitorEnabled": true,
+        "IoavProtectionEnabled": true
+    },
+    "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+    "md5": "44d88612fea8a8f36de82e1278abb02f",
+    "file_size_bytes": 68
+}

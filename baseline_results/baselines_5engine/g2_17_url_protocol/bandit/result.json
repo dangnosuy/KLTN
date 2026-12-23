@@ -1,0 +1,186 @@
+{
+  "input": "/home/dangnosuy/Documents/UIT/KLTN/sources/dataset/g2_execution_hijacking/g2_17_url_protocol.c",
+  "target": "ember",
+  "success": false,
+  "best_source": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g2_17_url_protocol/bandit/best.c",
+  "best_fitness": 0.0,
+  "best_genes": [
+    {
+      "operator": "call_via_pointer",
+      "seed": 433797840
+    }
+  ],
+  "minimized_source": null,
+  "minimized_genes": null,
+  "evaluations": 8,
+  "episodes": 3,
+  "arms": {
+    "api_indirect": {
+      "name": "api_indirect",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "api_indirect_hash": {
+      "name": "api_indirect_hash",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    },
+    "benign_iat": {
+      "name": "benign_iat",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    },
+    "branch_invert": {
+      "name": "branch_invert",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "build_align": {
+      "name": "build_align",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "build_stack": {
+      "name": "build_stack",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    },
+    "build_strip": {
+      "name": "build_strip",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    },
+    "call_via_pointer": {
+      "name": "call_via_pointer",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    },
+    "const_split": {
+      "name": "const_split",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "data_section_inject": {
+      "name": "data_section_inject",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "dead_branch": {
+      "name": "dead_branch",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "expr_rewrite": {
+      "name": "expr_rewrite",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "fn_merge": {
+      "name": "fn_merge",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "globalize_locals": {
+      "name": "globalize_locals",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "loop_form": {
+      "name": "loop_form",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "opaque_pred": {
+      "name": "opaque_pred",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    },
+    "outline_fn": {
+      "name": "outline_fn",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "rodata_inject": {
+      "name": "rodata_inject",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "split_main": {
+      "name": "split_main",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "stmt_reorder": {
+      "name": "stmt_reorder",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "str_encrypt": {
+      "name": "str_encrypt",
+      "alpha": 1,
+      "beta": 1,
+      "pulls": 0,
+      "rewards": 0
+    },
+    "str_split": {
+      "name": "str_split",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    },
+    "wrap_function": {
+      "name": "wrap_function",
+      "alpha": 1,
+      "beta": 2,
+      "pulls": 1,
+      "rewards": 0
+    }
+  },
+  "config": {
+    "query_budget": 8,
+    "max_actions": 3,
+    "seed": 42
+  },
+  "evaluations_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g2_17_url_protocol/bandit/evaluations.jsonl"
+}

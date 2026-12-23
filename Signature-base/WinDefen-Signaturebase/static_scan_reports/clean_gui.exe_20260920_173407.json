@@ -1,0 +1,40 @@
+{
+    "filename": "clean_gui.exe",
+    "status": "SURVIVED",
+    "defender_detected": true,
+    "events": [
+        {
+            "Id": 1116,
+            "TimeCreated": "2026-09-20T17:33:53.2813656+07:00",
+            "ThreatName": "Virus:DOS/EICAR_Test_File",
+            "Severity": "Severe",
+            "SeverityID": "5",
+            "Category": "Virus",
+            "CategoryID": "42",
+            "DetectionType": null,
+            "DetectionOrigin": null,
+            "Action": "Not Applicable",
+            "ActionID": "9",
+            "Path": "containerfile:_C:\\Payload_Testing\\eicar_archive.zip; file:_C:\\Payload_Testing\\eicar_archive.zip->(Zip); file:_C:\\Payload_Testing\\eicar_archive.zip->eicar_test.com",
+            "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "ProcessID": null,
+            "EngineVersion": "AM: 1.1.26080.3, NIS: 1.1.26080.3",
+            "SignatureVersion": "AV: 1.459.301.0, AS: 1.459.301.0, NIS: 1.459.301.0",
+            "ProductVersion": "4.18.26080.4",
+            "ErrorCode": "0x00000000",
+            "DetectionOriginName": "Code None"
+        }
+    ],
+    "defender_system_info": {
+        "AntivirusSignatureVersion": "1.459.301.0",
+        "AntivirusSignatureLastUpdated": "2026-09-20T10:39:51.0000000+07:00",
+        "EngineVersion": null,
+        "ProductVersion": "4.18.26080.4",
+        "RealTimeProtectionEnabled": true,
+        "BehaviorMonitorEnabled": true,
+        "IoavProtectionEnabled": true
+    },
+    "sha256": "6a8f7d2e3f68ec4ed44fb81881c9fe1e73499825bb3fd9ca56ff2dc43d4f2481",
+    "md5": "ae6bce3efab30e765ce00620826b96de",
+    "file_size_bytes": 15360
+}

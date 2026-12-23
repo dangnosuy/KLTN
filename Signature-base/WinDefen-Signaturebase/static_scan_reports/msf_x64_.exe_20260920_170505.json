@@ -1,0 +1,21 @@
+{
+    "filename": "msf_x64_.exe",
+    "status": "SURVIVED",
+    "defender_detected": true,
+    "events": [
+        {
+            "Id": 1116,
+            "TimeCreated": "2026-09-20T17:04:59.9467518+07:00",
+            "ThreatName": "Trojan:Win32/Zusy.NCD!MTB",
+            "Action": "Not Applicable",
+            "Path": "file:_C:\\Payload_Testing\\msf_x64_.exe"
+        },
+        {
+            "Id": 1116,
+            "TimeCreated": "2026-09-20T17:04:58.2210818+07:00",
+            "ThreatName": "Trojan:Win32/Zusy.NCD!MTB",
+            "Action": "Not Applicable",
+            "Path": "file:_C:\\Payload_Testing\\msf_x64_.exe"
+        }
+    ]
+}

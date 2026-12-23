@@ -1,0 +1,25 @@
+{
+    "filename": "msfee.exe",
+    "sha256": "1c089b707326f90797c45c8b1747c5747e5010e038227eda48d59ff1e285616a",
+    "evaluated_at": "2026-10-08T15:12:43.900028+00:00",
+    "elastic_defend": {
+        "behavior_detected": false,
+        "behavior_alert_count": 0,
+        "file_detected": false,
+        "file_alert_count": 0,
+        "alerts": []
+    },
+    "execution_telemetry": {
+        "execution_status": "UNKNOWN",
+        "main_pid": null,
+        "exec_start_iso": "2026-10-08T15:12:12.611266+00:00",
+        "exec_end_iso": "2026-10-08T15:12:13.195001+00:00",
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [],
+            "modified": [],
+            "deleted": []
+        }
+    }
+}

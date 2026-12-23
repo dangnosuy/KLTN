@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "samples": {
+    "local_exec.exe": {
+      "technique": "local_rwx_execution",
+      "benchmark_ready": true,
+      "companions": []
+    },
+    "process_hollow.exe": {
+      "technique": "process_hollowing_notepad",
+      "benchmark_ready": true,
+      "companions": []
+    },
+    "classic_dll_injection.exe": {
+      "technique": "classic_dll_injection",
+      "benchmark_ready": true,
+      "companions": [
+        "payload.dll"
+      ]
+    }
+  }
+}

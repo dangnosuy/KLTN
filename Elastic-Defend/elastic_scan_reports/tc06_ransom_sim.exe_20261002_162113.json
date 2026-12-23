@@ -1,0 +1,40 @@
+{
+    "filename": "tc06_ransom_sim.exe",
+    "sha256": "c59549acd1e7dc702a4b025c2e498038c53da13a0de9f1fe54f4e1b44fca6208",
+    "md5": "8333f030e16cd5c8ca1f9d6bffb98e3a",
+    "file_size_bytes": 41984,
+    "execution_status": "EXITED_NORMAL (Code: 0)",
+    "elastic_behavior_detected": false,
+    "elastic_behavior_alert_count": 0,
+    "elastic_file_detected": false,
+    "elastic_file_alert_count": 0,
+    "elastic_alerts": [],
+    "child_processes": [],
+    "network_connections": [],
+    "decoy_file_modifications": {
+        "created": [
+            "tc01_crt_inject.exe",
+            "decoy_contract.docx.locked",
+            "data.enc",
+            "bypass_v4.exe",
+            "decoy_photo.jpg.locked",
+            "msf.exe",
+            "decoy_passwords.txt.locked",
+            "decoy_financial.xlsx.locked",
+            "README_RESTORE_FILES.txt"
+        ],
+        "modified": [],
+        "deleted": [
+            "decoy_contract.docx",
+            "decoy_photo.jpg",
+            "decoy_passwords.txt",
+            "decoy_financial.xlsx"
+        ]
+    },
+    "execution_telemetry": {
+        "main_pid": 14408,
+        "exec_start_iso": "2026-10-02T09:21:09.015769+00:00",
+        "exec_end_iso": "2026-10-02T09:21:13.508820+00:00",
+        "observation_timeout_sec": 20
+    }
+}

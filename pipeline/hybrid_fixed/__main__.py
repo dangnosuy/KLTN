@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pipeline.ga_only.__main__ import command_evaluator
 from pipeline.ga_only.algorithm import GAConfig
-from pipeline.ga_only.operators import TigressPool
+from pipeline.mutators.vast_pool import load_operator_pool
 from pipeline.single_agent.__main__ import DEFAULT_BASE_URL, DEFAULT_MODEL
 from pipeline.single_agent.openai_compatible import OpenAICompatibleClient
 
@@ -17,12 +17,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Fixed-schedule EoH-inspired GA + LLM baseline")
     commands = parser.add_subparsers(dest="command", required=True)
     doctor = commands.add_parser("doctor")
-    doctor.add_argument("--pool", type=Path, required=True)
+    doctor.add_argument("--pool", type=str, required=True)
     doctor.add_argument("--model", default=DEFAULT_MODEL)
     doctor.add_argument("--base-url", default=DEFAULT_BASE_URL)
     run = commands.add_parser("run")
     run.add_argument("source", type=Path)
-    run.add_argument("--pool", type=Path, required=True)
+    run.add_argument("--pool", type=str, required=True)
     run.add_argument("--output", type=Path, required=True)
     run.add_argument("--score-command", required=True, help="Command printing JSON with fitness; use {source} placeholder")
     run.add_argument("--population-size", type=int, default=8)
@@ -36,7 +36,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        pool = TigressPool.load(args.pool)
+        pool = load_operator_pool(args.pool)
         client = OpenAICompatibleClient(args.model, args.base_url)
         health = {"pool": pool.doctor(), "llm": client.doctor()}
         health["ready"] = health["pool"]["ready"] and health["llm"]["ready"]

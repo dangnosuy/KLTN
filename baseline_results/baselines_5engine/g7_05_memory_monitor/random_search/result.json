@@ -1,0 +1,76 @@
+{
+  "input": "/home/dangnosuy/Documents/UIT/KLTN/sources/dataset/g7_benign_controls/g7_05_memory_monitor.c",
+  "target": "ember",
+  "success": false,
+  "best_source": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g7_05_memory_monitor/random_search/best.c",
+  "best_fitness": 0.690255,
+  "best_genes": [
+    {
+      "operator": "outline_fn",
+      "seed": 113971123
+    },
+    {
+      "operator": "rodata_inject",
+      "seed": 854001193
+    },
+    {
+      "operator": "wrap_function",
+      "seed": 1801823908
+    }
+  ],
+  "best_evaluation": {
+    "build": "PASSED",
+    "detectors": {
+      "clamav": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "threat_names": []
+      },
+      "ember": {
+        "status": "COMPLETED",
+        "verdict": "DETECTED",
+        "detected": true,
+        "score": 0.7849871127542148,
+        "threshold": 0.5
+      },
+      "malconv": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "score": 9.514189783232929e-12,
+        "threshold": 0.5
+      },
+      "defender": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "score": null,
+        "threat_names": []
+      },
+      "cape": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "score": 1.0,
+        "threat_names": []
+      }
+    },
+    "weights_used": {
+      "ember": 0.35,
+      "cape": 0.35,
+      "defender": 0.2,
+      "clamav": 0.05,
+      "malconv": 0.05
+    }
+  },
+  "evaluations": 8,
+  "config": {
+    "query_budget": 8,
+    "min_actions": 3,
+    "max_actions": 3,
+    "seed": 42,
+    "stop_on_success": false
+  },
+  "evaluations_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g7_05_memory_monitor/random_search/evaluations.jsonl"
+}

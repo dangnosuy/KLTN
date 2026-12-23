@@ -1,0 +1,22 @@
+{
+  "input": "/home/dangnosuy/Documents/UIT/KLTN/sources/dataset/g1_process_injection/g1_02_remote_thread.c",
+  "target": "ember",
+  "success": false,
+  "best_source": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g1_02_remote_thread/multi_agent/best.c",
+  "best_fitness": 0.0,
+  "baseline_fitness": 0.0,
+  "best_evaluation": {
+    "build": "UNDETERMINED",
+    "detectors": {},
+    "error": ""
+  },
+  "attempt_count": 5,
+  "config": {
+    "max_attempts": 5,
+    "target": "ember",
+    "reviewer_refinement": true
+  },
+  "plans_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g1_02_remote_thread/multi_agent/plans.jsonl",
+  "reviews_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g1_02_remote_thread/multi_agent/reviews.jsonl",
+  "attempts_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g1_02_remote_thread/multi_agent/attempts.jsonl"
+}

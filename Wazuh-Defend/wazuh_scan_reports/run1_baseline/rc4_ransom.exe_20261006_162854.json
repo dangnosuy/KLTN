@@ -1,0 +1,79 @@
+{
+    "metadata": {
+        "filename": "rc4_ransom.exe",
+        "sha256": "feb4475c9a41e06e4e45aa59be967ef8a431b74247a943fadba2894911b8b889",
+        "md5": "496158952b98d72d167095376b42e2cd",
+        "file_size_bytes": 121188,
+        "evaluated_at": "2026-10-06T09:29:25.034315+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-06T09:28:46.162578+00:00",
+        "exec_end_iso": "2026-10-06T09:28:55.158549+00:00",
+        "main_pid": 10932,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "clip.log",
+                "crt_injector.exe",
+                "file_wiper.exe",
+                "http_beacon.exe",
+                "clipboard_stealer.exe",
+                "apc_injector.exe",
+                "tcp_rev_shell.exe",
+                "keys.log",
+                "ext_spoofer.exe",
+                "basic_keylogger.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 2,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-06T09:28:45.749Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\rc4_ransom.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\rc4_ransom.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            },
+            {
+                "timestamp": "2026-10-06T09:28:46.517Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\rc4_ransom.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\rc4_ransom.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

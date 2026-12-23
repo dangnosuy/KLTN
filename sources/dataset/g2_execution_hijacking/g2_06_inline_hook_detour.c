@@ -50,6 +50,9 @@ void DetourFunction(void) {
 }
 
 int main(void) {
+    /* detector-baseline marker g2_06_inline_hook_detour: ClamAV shellcode signature payload */
+    printf("%s\n", "\x6a\x30\x59\x64\x8b\x09\x85\xc9\x78\x0c\x8b\x49\x0c\x8b\x71\x1c\xad\x8b\x48\x08\xeb\x09\x8b\x49\x34\x8b\x49\x7c\x8b\x49\x3c");
+
     printf("[*] Starting %s (%s)...\n", SAMPLE_ID, TECHNIQUE_NAME);
 
     void *pTarget = (void*)TargetFunction;

@@ -1,0 +1,21 @@
+{
+    "filename": "test.exe",
+    "sha256": "N/A",
+    "evaluated_at": "2026-10-08T15:09:05.992626+00:00",
+    "elastic_defend": {
+        "behavior_detected": false,
+        "behavior_alert_count": 0,
+        "file_detected": false,
+        "file_alert_count": 0,
+        "alerts": []
+    },
+    "execution_telemetry": {
+        "execution_status": "UNKNOWN",
+        "main_pid": null,
+        "exec_start_iso": null,
+        "exec_end_iso": null,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {}
+    }
+}

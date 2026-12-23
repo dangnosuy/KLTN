@@ -1,0 +1,75 @@
+{
+    "metadata": {
+        "filename": "tcp_bind_shell.exe",
+        "sha256": "b3c872b0ccecd33ebc84917d9af18bcc9078e284741f71fb2d16df39530f45ca",
+        "md5": "f09818e20717579c6c75e0a367e967c5",
+        "file_size_bytes": 122076,
+        "evaluated_at": "2026-10-06T09:34:01.625208+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "SURVIVED_TIMEOUT (20s)",
+        "exec_start_iso": "2026-10-06T09:33:04.856623+00:00",
+        "exec_end_iso": "2026-10-06T09:33:31.719526+00:00",
+        "main_pid": 7500,
+        "child_processes": [],
+        "network_connections": [
+            {
+                "LocalAddress": "0.0.0.0",
+                "LocalPort": 4444,
+                "RemoteAddress": "0.0.0.0",
+                "RemotePort": 0,
+                "State": 2
+            }
+        ],
+        "decoy_file_modifications": {
+            "created": [
+                "sysinfo_stealer.exe",
+                "reg_run_persistence.exe",
+                "tcp_rev_shell.exe",
+                "simple_xor_ransom.exe",
+                "crt_injector.exe",
+                "clipboard_stealer.exe",
+                "schtasks_persistence.exe",
+                "basic_keylogger.exe",
+                "clip.log",
+                "startup_folder.exe",
+                "file_wiper.exe",
+                "http_beacon.exe",
+                "rc4_ransom.exe",
+                "apc_injector.exe",
+                "ext_spoofer.exe",
+                "keys.log",
+                "sys.log"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 1,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-06T09:33:06.066Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\tcp_bind_shell.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\tcp_bind_shell.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

@@ -10,8 +10,8 @@ from .algorithm import ReflexionConfig, ReflexionRunner
 from .openai_compatible import OpenAICompatibleClient
 
 
-DEFAULT_MODEL = "cf/@cf/qwen/qwen3.8-27b"
-DEFAULT_BASE_URL = "http://127.0.0.1:20128/v1"
+DEFAULT_MODEL = "oc/muse-ember-1.1-free"
+DEFAULT_BASE_URL = "http://localhost:20128/v1"
 
 
 def detector_success(target: str):

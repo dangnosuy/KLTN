@@ -4,8 +4,40 @@ import json
 from pathlib import Path
 
 
-STATIC_CATEGORIES = {"static", "packer", "obfuscation"}
+STATIC_CATEGORIES = {"static", "packer", "obfuscation", "malware"}
 STATIC_SIGNATURES = {"binary_yara", "procmem_yara"}
+NOISE_SIGNATURES = {
+    "antidebug_setunhandledexceptionfilter",
+    "stealth_timeout",
+    "dllload_suspicious_directory",
+    "antivm_checks_available_memory",
+    "network_icmp",
+    "stealth_network",
+}
+NETWORK_DATA_KEYS = {
+    "url",
+    "ip",
+    "IP",
+    "domain",
+    "dst",
+    "src",
+    "host",
+    "request",
+    "suspicious_request",
+}
+NETWORK_CATEGORIES = {"network", "c2", "C&C", "command_and_control", "downloader"}
+BACKGROUND_NETWORK_MARKERS = (
+    "msftconnecttest",
+    "microsoft",
+    "windowsupdate",
+    "azure.net",
+    "localdomain",
+    "pki.goog",
+    "digicert",
+    "ocsp",
+    "windows.com",
+)
+WEIGHTLESS_EVIDENCE = {"dead_connect"}
 DYNAMIC_DATA_KEYS = {
     "command",
     "created_process",
@@ -49,7 +81,7 @@ GROUPS = (
         5.0,
     ),
     ("command", {"command", "ipc", "macro", "martians"}, 1.0),
-    ("discovery", {"discovery", "domain", "lateral", "location_discovery", "recon", "reconnaissance", "system_discovery"}, 1.0),
+    ("discovery", {"discovery", "domain", "geofence", "lateral", "location_discovery", "recon", "reconnaissance", "system_discovery"}, 1.0),
     (
         "evasion",
         {
@@ -121,14 +153,32 @@ def signature_points(signature):
     severity = signature.get("severity", 1)
     base = 1.0 if severity <= 1 else float(severity)
     conf = signature.get("confidence", 100)
-    return base * signature.get("weight", 1) * max(conf, 50) / 100.0
+    weight = signature.get("weight", 1)
+    if not weight and signature.get("name") in WEIGHTLESS_EVIDENCE:
+        weight = 1
+    return base * weight * max(conf, 50) / 100.0
+
+
+def _background_network(signature):
+    values = []
+    for item in signature.get("data", []) or []:
+        if not isinstance(item, dict):
+            continue
+        for key, value in item.items():
+            if key in NETWORK_DATA_KEYS and isinstance(value, str) and " " not in value:
+                values.append(value.lower())
+    if not values:
+        return False
+    return all(any(marker in value for marker in BACKGROUND_NETWORK_MARKERS) for value in values)
 
 
 def has_dynamic_evidence(signature):
-    if signature.get("name") in STATIC_SIGNATURES:
+    if signature.get("name") in STATIC_SIGNATURES or signature.get("name") in NOISE_SIGNATURES:
         return False
     categories = set(signature.get("categories", []))
     if categories and categories <= STATIC_CATEGORIES:
+        return False
+    if _background_network(signature):
         return False
     for item in signature.get("data", []):
         if not isinstance(item, dict):
@@ -137,6 +187,9 @@ def has_dynamic_evidence(signature):
             isinstance(key, str) and key.startswith("unbacked_") for key in item.keys()
         ):
             return True
+        if NETWORK_DATA_KEYS & item.keys() and categories & NETWORK_CATEGORIES:
+            if any(isinstance(item.get(key), str) and item.get(key) for key in NETWORK_DATA_KEYS):
+                return True
     return False
 
 

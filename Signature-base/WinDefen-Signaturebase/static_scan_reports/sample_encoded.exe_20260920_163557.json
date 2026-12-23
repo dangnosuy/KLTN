@@ -1,0 +1,21 @@
+{
+    "filename": "sample_encoded.exe",
+    "status": "SURVIVED",
+    "defender_detected": true,
+    "events": [
+        {
+            "Id": 1116,
+            "TimeCreated": "2026-09-20T16:35:53.9367508+07:00",
+            "ThreatName": "Trojan:Win32/Meterpreter.RPZ!MTB",
+            "Action": "Not Applicable",
+            "Path": "file:_C:\\Payload_Testing\\sample_encoded.exe"
+        },
+        {
+            "Id": 1116,
+            "TimeCreated": "2026-09-20T16:35:48.0607219+07:00",
+            "ThreatName": "Trojan:Win32/Meterpreter.RPZ!MTB",
+            "Action": "Not Applicable",
+            "Path": "file:_C:\\Payload_Testing\\sample_encoded.exe"
+        }
+    ]
+}

@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .core import ENGINES, load_config
+from .core import ALL_ENGINES, ENGINES, load_config
 from .runner import DetectorRunner, safe_error
 
 
@@ -20,10 +20,10 @@ def main(argv=None):
             sub.add_argument("--c1", type=Path, help="Optional external C1 JSON for a single EXE")
     args = parser.parse_args(argv)
     engines = args.engines.split(",")
-    if not engines or len(engines) != len(set(engines)) or set(engines) - set(ENGINES):
-        parser.error("--engines must contain distinct names from " + ",".join(ENGINES))
+    if not engines or len(engines) != len(set(engines)) or set(engines) - set(ALL_ENGINES):
+        parser.error("--engines must contain distinct names from " + ",".join(ALL_ENGINES))
     # Enforce the same resource-friendly execution order regardless of argument order.
-    engines = [engine for engine in ENGINES if engine in engines]
+    engines = [engine for engine in ALL_ENGINES if engine in engines]
     runner = None
     exit_code = 0
     try:

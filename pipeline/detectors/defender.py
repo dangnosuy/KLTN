@@ -88,7 +88,19 @@ if(-not (Test-Path -LiteralPath $exe)){$exe=$null}
             vm.revert(self.config["snapshot"])
             self.ready = True
             vm.wait_for_tools()
+        # Warm-up: right after a revert the guest may pull a Defender platform/
+        # signature update, which flips engine/signature/platform versions and
+        # trips the "version changed during scan" guard. Wait for two identical
+        # consecutive health reads before scanning (max ~6 min).
         health, version = self.health()
+        for _warmup in range(8):
+            time.sleep(30)
+            health2, version2 = self.health()
+            if version2 == version:
+                health = health2
+                break
+            log(f"DEFENDER version churning after boot ({version2.get('platform_version')}); waiting for stable health")
+            health, version = health2, version2
         root = self.config["staging_dir"] + "\\" + uuid.uuid4().hex
         source = root + "\\input\\" + artifact["name"]
         scan_result = root + "\\scan-result.json"
@@ -138,8 +150,10 @@ if(-not (Test-Path -LiteralPath $exe)){$exe=$null}
             if after != version:
                 raise RuntimeError("Defender version changed during scan")
             return response
-        except Exception:
+        except Exception as scan_err:
             self.poisoned = True
+            from pipeline.detectors.core import log as _scan_log
+            _scan_log(f"DEFENDER scan exception (poisoning session): {type(scan_err).__name__}: {str(scan_err)[:200]}")
             raise
         finally:
             try:
@@ -153,6 +167,8 @@ if(-not (Test-Path -LiteralPath $exe)){$exe=$null}
                     raise RuntimeError("Defender staging cleanup could not be verified")
             except Exception as error:
                 self.poisoned = True
+                from pipeline.detectors.core import log as _cleanup_log
+                _cleanup_log(f"DEFENDER staging cleanup failed (poisoning session): {type(error).__name__}: {str(error)[:200]}")
                 raise RuntimeError("Defender staging cleanup failed; VM session stopped") from error
 
     def close(self):

@@ -1,0 +1,152 @@
+{
+  "input": "/home/dangnosuy/Documents/UIT/KLTN/sources/dataset/g6_c2_network/g6_03_http_winhttp.c",
+  "recipe": "native-evasion-chain",
+  "steps": [
+    {
+      "index": 1,
+      "operator": "dynamic_api",
+      "seed": 101,
+      "input": "/home/dangnosuy/Documents/UIT/KLTN/sources/dataset/g6_c2_network/g6_03_http_winhttp.c",
+      "output": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-001-dynamic_api.c",
+      "input_bytes": 3490,
+      "output_bytes": 3984,
+      "trace": [
+        {
+          "operator": "dynamic_api",
+          "seed": 101,
+          "command": [
+            "native:dynamic_api",
+            "--seed=101"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "operator": "benign_workload",
+      "seed": 102,
+      "input": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-001-dynamic_api.c",
+      "output": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-002-benign_workload.c",
+      "input_bytes": 3984,
+      "output_bytes": 4298,
+      "trace": [
+        {
+          "operator": "benign_workload",
+          "seed": 102,
+          "command": [
+            "native:benign_workload",
+            "--seed=102"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "operator": "benign_iat",
+      "seed": 103,
+      "input": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-002-benign_workload.c",
+      "output": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-003-benign_iat.c",
+      "input_bytes": 4298,
+      "output_bytes": 4478,
+      "trace": [
+        {
+          "operator": "benign_iat",
+          "seed": 103,
+          "command": [
+            "native:benign_iat",
+            "--seed=103"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "operator": "opaque_predicate",
+      "seed": 104,
+      "input": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-003-benign_iat.c",
+      "output": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-004-opaque_predicate.c",
+      "input_bytes": 4478,
+      "output_bytes": 4600,
+      "trace": [
+        {
+          "operator": "opaque_predicate",
+          "seed": 104,
+          "command": [
+            "native:opaque_predicate",
+            "--seed=104"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "operator": "clean_strip",
+      "seed": 105,
+      "input": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-004-opaque_predicate.c",
+      "output": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/stages/stage-005-clean_strip.c",
+      "input_bytes": 4600,
+      "output_bytes": 4057,
+      "trace": [
+        {
+          "operator": "clean_strip",
+          "seed": 105,
+          "command": [
+            "native:clean_strip",
+            "--seed=105"
+          ]
+        }
+      ]
+    }
+  ],
+  "final_source": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g6_03_http_winhttp/heuristic/final.c",
+  "fitness": 0.639157,
+  "evaluation": {
+    "build": "PASSED",
+    "detectors": {
+      "clamav": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "threat_names": []
+      },
+      "ember": {
+        "status": "COMPLETED",
+        "verdict": "DETECTED",
+        "detected": true,
+        "score": 0.7809801639474713,
+        "threshold": 0.5
+      },
+      "malconv": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "score": 2.069336346721684e-08,
+        "threshold": 0.5
+      },
+      "defender": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "score": null,
+        "threat_names": []
+      },
+      "cape": {
+        "status": "COMPLETED",
+        "verdict": "NO_ALERT",
+        "detected": false,
+        "score": 2.5,
+        "threat_names": []
+      }
+    },
+    "weights_used": {
+      "ember": 0.35,
+      "cape": 0.35,
+      "defender": 0.2,
+      "clamav": 0.05,
+      "malconv": 0.05
+    }
+  },
+  "original_bytes": 3490,
+  "final_bytes": 4057,
+  "growth_ratio": 1.162464183381089
+}

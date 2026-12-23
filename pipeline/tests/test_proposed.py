@@ -186,6 +186,120 @@ class ProposedAlgorithmTests(unittest.TestCase):
             self.assertIn("/* evasive rewrite */", (output / "best.c").read_text())
             self.assertEqual(result["best_origin"], "llm_stagnation_code")
 
+    def test_hybrid_ga_llm_crossover_mutate_and_stub_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "sample.c"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+
+            config = ProposedConfig(population_size=4, generations=2, chromosome_length=2, crossover_rate=1.0, mutation_rate=1.0, noop_rate=0.0, seed=7)
+            runner = ProposedRunner(FakePool(), lambda p: (0.5, {"build": "PASSED"}), None, config)
+
+            # Stub Guard checks
+            self.assertFalse(runner._is_valid_c_candidate("int main(void) {\n // ...\n}", source.read_text()))
+            self.assertTrue(runner._is_valid_c_candidate("int main(void) { int x = 1; return x - 1; }\n", source.read_text()))
+
+            # Hybrid GA x LLM crossover + mutate + evaluate
+            llm_ind = ProposedIndividual(
+                genes=(Gene("noop", 0), Gene("noop", 0)),
+                thought="LLM base",
+                origin="llm_stagnation_code",
+                custom_code="int main(void) { /* llm base */ return 0; }\n",
+            )
+            ga_ind = ProposedIndividual(genes=(Gene("flatten", 1), Gene("split", 2)))
+
+            c1, _ = runner._crossover(llm_ind, ga_ind)
+            mutated = runner._mutate(c1)
+            self.assertIsNotNone(mutated.custom_code)
+            self.assertEqual(len(mutated.genes), 2)
+
+            # Force active gene on custom_code and verify pool.transform runs on top of custom_code
+            hybrid = ProposedIndividual(
+                genes=(Gene("flatten", 1), Gene("noop", 0)),
+                custom_code="int main(void) { /* llm base */ return 0; }\n",
+            )
+            dest = root / "hybrid.c"
+            runner._evaluate_individual(hybrid, source, dest)
+            rendered = dest.read_text(encoding="utf-8")
+            self.assertIn("/* llm base */", rendered)
+            self.assertIn("// flatten", rendered)
+            self.assertEqual([step["operator"] for step in hybrid.evaluation["trace"]], ["semantic_c_rewrite", "flatten"])
+
+    def test_select_reflexion_targets_deduplicates_and_picks_top_unique_from_pool(self):
+        ind_best_a = ProposedIndividual(genes=(Gene("flatten", 1),), fitness=0.823, objectives=(0.823, 0.97), evaluation={"source_sha256": "aaa"})
+        ind_best_dup = ProposedIndividual(genes=(Gene("flatten", 1),), fitness=0.823, objectives=(0.823, 0.97), evaluation={"source_sha256": "aaa"})
+        ind_high_b = ProposedIndividual(genes=(Gene("split", 2),), fitness=0.814, objectives=(0.814, 0.95), evaluation={"source_sha256": "bbb"})
+        ind_low_pareto = ProposedIndividual(genes=(Gene("noop", 0),), fitness=0.797, objectives=(0.797, 0.99), evaluation={"source_sha256": "ccc"})
+
+        picked = ProposedRunner._select_reflexion_targets(
+            pareto_front=[ind_best_a, ind_best_dup, ind_low_pareto],
+            candidate_pool=[ind_best_a, ind_best_dup, ind_high_b, ind_low_pareto],
+        )
+        self.assertEqual([ind.fitness for ind in picked], [0.823, 0.814, 0.797])
+
+    def test_coevolution_seeding_semantic_crossover_and_cape_diagnostics(self):
+        # 1. Verify CAPE signatures & dimensions are extracted by _detector_breakdown
+        diag = ProposedRunner._detector_breakdown({
+            "detectors": {
+                "cape": {
+                    "verdict": "DETECTED",
+                    "score": 4.2,
+                    "behavior": {
+                        "evidence": ["injection_createremotethread", "allocates_rwx"],
+                        "dimensions": [{"name": "process_injection"}, {"name": "memory_protection"}],
+                    },
+                }
+            }
+        })
+        self.assertEqual(diag["cape"]["signatures"], ["injection_createremotethread", "allocates_rwx"])
+        self.assertEqual(diag["cape"]["dimensions"], ["process_injection", "memory_protection"])
+
+        # 2. Verify Gen-0 seeding + COEVOLVE_LLM_ACTIVE + semantic crossover & adaptive quota
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+            output = root / "output"
+
+            call_idx = 0
+            def fake_generate(system, prompt, temp):
+                nonlocal call_idx
+                call_idx += 1
+                if "Semantic Crossover" in prompt:
+                    return "```c\nint main(void) { /* fused crossover */ return 0; }\n```"
+                if "Semantic Mutation" in prompt:
+                    return "```c\nint main(void) { /* mutated */ return 0; }\n```"
+                return f"```c\nint main(void) {{ /* seed {call_idx} */ return 0; }}\n```"
+
+            def evaluate(path):
+                text = Path(path).read_text(encoding="utf-8")
+                if "/* fused crossover */" in text:
+                    return 0.92, {"build": "PASSED", "detectors": {"cape": {"verdict": "CLEAN", "score": 0.1}}}
+                if "/* seed" in text:
+                    return 0.75, {"build": "PASSED", "detectors": {"cape": {"verdict": "CLEAN", "score": 0.5}}}
+                return 0.45, {"build": "PASSED", "detectors": {"cape": {"verdict": "DETECTED", "score": 5.0}}}
+
+            config = ProposedConfig(
+                population_size=4,
+                generations=2,
+                chromosome_length=2,
+                stagnation_patience=2,
+                max_llm_calls=8,
+                max_evaluations=30,
+                seed=7,
+            )
+            runner = ProposedRunner(FakePool(), evaluate, fake_generate, config)
+            result = runner.run(source, output)
+
+            self.assertEqual(result["best_fitness"], 0.92)
+            self.assertEqual(result["best_origin"], "llm_semantic_crossover")
+            evals = [json.loads(line) for line in (output / "evaluations.jsonl").read_text().splitlines()]
+            gen0_origins = {rec["origin"] for rec in evals if rec["generation"] == 0}
+            self.assertIn("llm_seed", gen0_origins)
+            c2_logs = [json.loads(line) for line in (output / "c2_decisions.jsonl").read_text().splitlines()]
+            self.assertTrue(any(log["action"] == "COEVOLVE_LLM_ACTIVE" for log in c2_logs))
+            self.assertTrue(all("llm_quota" in log and "p1_origins" in log for log in c2_logs))
+
 
 if __name__ == "__main__":
     unittest.main()

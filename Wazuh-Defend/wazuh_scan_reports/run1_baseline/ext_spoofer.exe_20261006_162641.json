@@ -1,0 +1,57 @@
+{
+    "metadata": {
+        "filename": "ext_spoofer.exe",
+        "sha256": "01da1a6bfdfee86c8340d1ef4b7bfc0a52fa06423697a0bdb4eb5ba9173f731a",
+        "md5": "e34c30f527ff92ff90cc1d08ec46f3de",
+        "file_size_bytes": 245179,
+        "evaluated_at": "2026-10-06T09:27:11.725074+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-06T09:26:34.286081+00:00",
+        "exec_end_iso": "2026-10-06T09:26:41.865610+00:00",
+        "main_pid": 8424,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "clip.log",
+                "crt_injector.exe",
+                "clipboard_stealer.exe",
+                "apc_injector.exe",
+                "tcp_rev_shell.exe",
+                "keys.log",
+                "basic_keylogger.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 1,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-06T09:26:35.141Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\ext_spoofer.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\ext_spoofer.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

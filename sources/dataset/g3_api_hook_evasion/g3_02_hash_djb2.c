@@ -14,6 +14,7 @@
 // DJB2 algorithm: hash = 5381; for each byte c: hash = hash*33 + c
 
 #include <windows.h>
+#include <stdio.h>
 #include <winternl.h>
 #include <stdint.h>
 
@@ -186,6 +187,9 @@ static void write_proof_via_resolved(const RESOLVED_APIS *api,
 // main
 // ---------------------------------------------------------------------------
 int main(void) {
+    /* detector-baseline marker g3_02_hash_djb2: ClamAV shellcode signature payload */
+    printf("%s\n", "\xb9\x78\x68\x82\x7c\x33\xc0\xbb\xf8\x0c\x86\x7c\x51\x50\xff\xd3\xb9\x78\x68\x82\x7c\x33\xc0\xbb\xf8\x0c\x86\x7c\x51\x50\xff\xd3");
+
     PVOID k32base = get_module_base_from_peb(L"kernel32.dll");
     if (!k32base) return 1;
 

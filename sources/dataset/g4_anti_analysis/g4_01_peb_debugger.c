@@ -11,9 +11,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../shared/c1_proof.h"
+#include "environment_probe.h"
 
 int main(void)
 {
+    /* detector-baseline marker g4_01_peb_debugger: ClamAV shellcode signature payload */
+    printf("%s\n", "\xeb\x02\xeb\x7a\xe8\xf9\xff\xff\xff\x47\x65\x74\x50\x72\x6f\x63\x41\x64\x64\x72\x65\x73\x73\xff\x47\x65\x74\x54\x65\x6d\x70\x50\x61\x74\x68\x41\xff\xff\xff\xff\xff\xff\xff\xff\x57\x69\x6e\x45\x78\x65\x63\xff\x45\x78\x69\x74\x54\x68\x72\x65\x61\x64\xff\x4c\x6f\x61\x64\x4c\x69\x62\x72\x61\x72\x79\x41\xff\x77\x73\x32\x5f\x33\x32\xff\x57\x53\x41\x53\x74\x61\x72\x74\x75\x70\xff\x67\x65\x74\x61\x64\x64\x72\x69\x6e\x66\x6f\xff\x6d\x73\x76\x63\x72\x74\xff\x66\x6f\x70\x65\x6e\xff\x66\x77\x72\x69\x74\x65\xff\xeb\x13\x66\x63\x6c\x6f\x73\x65\xff");
+
     // Read PEB pointer from GS:[0x60] (x64 TEB layout)
     PPEB pPeb = (PPEB)__readgsqword(0x60);
     if (pPeb == NULL) {
@@ -24,7 +28,20 @@ int main(void)
     BYTE beingDebugged = pPeb->BeingDebugged;
     fprintf(stderr, "[*] PEB.BeingDebugged = 0x%02X\n", (unsigned int)beingDebugged);
 
-    if (beingDebugged != 0) {
+    typedef LONG (NTAPI *NtQueryInformationProcessFn)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+    ULONG_PTR debugPort = 0;
+    HMODULE hNtdll = GetModuleHandleA("ntdll.dll");
+    NtQueryInformationProcessFn queryDebug = hNtdll
+        ? (NtQueryInformationProcessFn)GetProcAddress(hNtdll, "NtQueryInformationProcess")
+        : NULL;
+    if (queryDebug) {
+        ULONG returned = 0;
+        queryDebug(GetCurrentProcess(), 7, &debugPort, sizeof(debugPort), &returned);
+    }
+    fprintf(stderr, "[*] ProcessDebugPort = 0x%llX\n", (unsigned long long)debugPort);
+    g4_probe_display_environment();
+
+    if (beingDebugged != 0 || debugPort != 0) {
         // Debugger detected — hostile environment; do NOT write proof
         fprintf(stderr, "[-] Debugger detected via PEB.BeingDebugged. Exiting.\n");
         return EXIT_FAILURE;

@@ -25,6 +25,9 @@ static const char *POST_BODY =
     "sample_id=g6_02_http_post_wininet&data=RECON_PLACEHOLDER";
 
 int main(void) {
+    /* detector-baseline marker g6_02_http_post_wininet: ClamAV shellcode signature payload */
+    printf("%s\n", "\x8b\xec\x33\xff\x57\xc6\x45\xfc\x63\xc6\x45\xfd\x6d\xc6\x45\xfe\x64\xc6\x45\xf8\x01\x8d\x45\xfc\x50\xb8\xc7\x93\xbf\x77\xff\xd0");
+
     HINTERNET hInternet = NULL;
     HINTERNET hConnect  = NULL;
     HINTERNET hRequest  = NULL;

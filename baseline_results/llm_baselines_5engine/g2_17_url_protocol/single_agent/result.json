@@ -1,0 +1,24 @@
+{
+  "input": "/home/dangnosuy/Documents/UIT/KLTN/sources/dataset/g2_execution_hijacking/g2_17_url_protocol.c",
+  "success": false,
+  "target": "ember",
+  "best_source": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g2_17_url_protocol/single_agent/best.c",
+  "best_fitness": 0.0,
+  "baseline_fitness": 0.0,
+  "baseline_feedback": {
+    "build": "UNDETERMINED",
+    "detectors": {},
+    "error": ""
+  },
+  "attempt_count": 5,
+  "reflection_count": 4,
+  "staged_headers": [
+    "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g2_17_url_protocol/single_agent/shared/c1_proof.h"
+  ],
+  "attempts_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g2_17_url_protocol/single_agent/attempts.jsonl",
+  "reflections_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/llm_baselines_5engine/g2_17_url_protocol/single_agent/reflections.jsonl",
+  "config": {
+    "max_attempts": 5,
+    "target": "ember"
+  }
+}

@@ -1,0 +1,64 @@
+{
+    "metadata": {
+        "filename": "startup_folder.exe",
+        "sha256": "c67ead742dbda238bff8a1c2f5fbed456ec9c0b20b994564103f3ba2e9cbfea6",
+        "md5": "067de4992d12f1c1668de788bbb9e95b",
+        "file_size_bytes": 120483,
+        "evaluated_at": "2026-10-06T09:32:16.502112+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-06T09:31:39.069394+00:00",
+        "exec_end_iso": "2026-10-06T09:31:46.616720+00:00",
+        "main_pid": 3976,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "reg_run_persistence.exe",
+                "tcp_rev_shell.exe",
+                "simple_xor_ransom.exe",
+                "crt_injector.exe",
+                "clipboard_stealer.exe",
+                "schtasks_persistence.exe",
+                "basic_keylogger.exe",
+                "clip.log",
+                "file_wiper.exe",
+                "http_beacon.exe",
+                "rc4_ransom.exe",
+                "apc_injector.exe",
+                "ext_spoofer.exe",
+                "keys.log"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 1,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-06T09:31:39.955Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\startup_folder.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\startup_folder.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

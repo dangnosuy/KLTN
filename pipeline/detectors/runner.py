@@ -11,8 +11,9 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from .cape import CapeScanner
-from .core import ENGINES, ROOT, digest, failed, json_hash, local_path, log, now, package, result, unchanged, write_json
+from .core import ALL_ENGINES, ENGINES, ROOT, digest, failed, json_hash, local_path, log, now, package, result, unchanged, write_json
 from .defender import DefenderScanner
+from .hybrid_analysis import HybridAnalysisScanner
 from .static import StaticScanner
 
 
@@ -45,7 +46,7 @@ def fingerprint(config):
 
 def safe_error(error):
     message = str(error)
-    for name in ("VM_GUEST_PASSWORD", "VMRUN_VM_PASSWORD", "CAPE_API_TOKEN"):
+    for name in ("VM_GUEST_PASSWORD", "VMRUN_VM_PASSWORD", "CAPE_API_TOKEN", "HA_COOKIE", "HA_CSRF"):
         secret = os.getenv(name)
         if secret:
             message = message.replace(secret, "<redacted>")
@@ -96,10 +97,12 @@ class DetectorRunner:
         self.static = StaticScanner(config)
         self.defender = DefenderScanner(config)
         self.cape = CapeScanner(config)
+        self.hybrid_analysis = HybridAnalysisScanner(config)
 
     def close(self):
         self.defender.close()
         self.cape.close()
+        self.hybrid_analysis.close()
 
     def doctor(self, engines):
         checks = {}
@@ -125,9 +128,14 @@ class DetectorRunner:
                 log(f"{engine.upper()} artifact={artifact['name']} role={artifact['role']}")
                 unchanged(sample)
                 try:
-                    response = self.defender.scan(artifact) if engine == "defender" else self.static.scan(engine, artifact)
+                    if engine == "defender":
+                        response = self.defender.scan(artifact)
+                    elif engine == "hybrid_analysis":
+                        response = self.hybrid_analysis.scan(artifact)
+                    else:
+                        response = self.static.scan(engine, artifact)
                 except Exception as error:
-                    response = failed(safe_error(error), "INFRA_FAILURE" if engine == "defender" else "ERROR")
+                    response = failed(safe_error(error), "INFRA_FAILURE" if engine in ("defender", "hybrid_analysis") else "ERROR")
                 response.update(name=artifact["name"], role=artifact["role"], sha256=artifact["sha256"])
                 evidence = directory / f"{engine}-{index}.json"
                 write_json(evidence, response)
@@ -178,6 +186,10 @@ class DetectorRunner:
             manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"campaign": campaign, "created_at": now(), "config_fingerprint": signature, "config": self.config, "assets": assets, "versions": {}, "samples": []}
             if manifest["config_fingerprint"] != signature:
                 raise ValueError("Campaign configuration/model/code changed; use a new --campaign")
+            previous_engines = manifest.get("engines")
+            if previous_engines is not None and previous_engines != list(engines):
+                raise ValueError("Campaign engine set changed; use a new --campaign")
+            manifest["engines"] = list(engines)
             write_json(manifest_path, manifest)
             log(f"CAMPAIGN {campaign} samples={len(samples)} engines={','.join(engines)}")
             started = time.monotonic()
@@ -186,7 +198,7 @@ class DetectorRunner:
                 key = sample["package_sha256"]
                 directory = campaign_dir / "evidence" / key
                 report_path = campaign_dir / "samples" / f"{key}.json"
-                report = json.loads(report_path.read_text()) if report_path.exists() else {"sample": sample, "created_at": now(), "engines": {engine: result(status="SKIPPED") for engine in ENGINES}}
+                report = json.loads(report_path.read_text()) if report_path.exists() else {"sample": sample, "created_at": now(), "engines": {engine: result(status="SKIPPED") for engine in ALL_ENGINES}}
                 if c1 is not None:
                     report["c1"] = c1
                 log(f"SAMPLE [{number}/{len(samples)}] {sample['name']} sha256={sample['sha256'][:16]}")
@@ -218,7 +230,7 @@ class DetectorRunner:
                     try:
                         response = self.scan_engine(engine, sample, directory, manifest, manifest_path)
                     except Exception as error:
-                        response = failed(safe_error(error), "INFRA_FAILURE" if engine in ("defender", "cape") else "ERROR")
+                        response = failed(safe_error(error), "INFRA_FAILURE" if engine in ("defender", "cape", "hybrid_analysis") else "ERROR")
                     response["duration_seconds"] = round(time.monotonic() - tick, 3)
                     response["completed_at"] = now()
                     report["engines"][engine] = response
@@ -239,12 +251,14 @@ class DetectorRunner:
     def summarize(directory, manifest):
         rows = []
         counts = {"detected": 0, "no_alert": 0, "errors": 0, "skipped": 0}
+        selected = set(manifest.get("engines", list(ENGINES)))
+        engines = list(ENGINES) + [engine for engine in selected if engine not in ENGINES]
         for key in manifest["samples"]:
             path = directory / "samples" / f"{key}.json"
             if not path.exists():
                 continue
             report = json.loads(path.read_text())
-            for engine in ENGINES:
+            for engine in engines:
                 item = report["engines"][engine]
                 rows.append({"sample": report["sample"]["name"], "sha256": report["sample"]["sha256"], "package_sha256": key, "engine": engine, "status": item["status"], "verdict": item["verdict"], "detected": item["detected"], "score": item.get("score"), "threshold": item.get("threshold"), "duration_seconds": item.get("duration_seconds"), "task_id": item.get("task_id"), "error": item.get("error")})
                 field = "skipped" if item["status"] == "SKIPPED" else "errors" if item["status"] != "COMPLETED" else "detected" if item["detected"] else "no_alert"

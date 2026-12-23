@@ -1,0 +1,133 @@
+{
+    "filename": "tc04_apc_inject.exe",
+    "sha256": "a6861c367aa1f9a99c60ddba79a0833c7d44d188ce96cd87dc07a3f85612a58e",
+    "md5": "95b290e2d370f51bf9d295a34c0aa87c",
+    "file_size_bytes": 40448,
+    "execution_status": "EXITED_NORMAL (Code: 0)",
+    "elastic_behavior_detected": true,
+    "elastic_behavior_alert_count": 2,
+    "elastic_file_detected": true,
+    "elastic_file_alert_count": 2,
+    "elastic_alerts": [
+        {
+            "timestamp": "2026-10-02T09:26:09.572Z",
+            "rule_name": "Malware Detection Alert",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "malicious_file",
+            "process_name": "tc04_apc_inject.exe",
+            "process_pid": 564,
+            "api_name": null,
+            "api_summary": null,
+            "api_behaviors": [],
+            "api_parameters": {},
+            "memory_region_protection": null,
+            "call_stack_summary": null,
+            "mitre_attack": [],
+            "reason": "Malware Detection Alert"
+        },
+        {
+            "timestamp": "2026-10-02T09:26:09.546Z",
+            "rule_name": "Malware Detection Alert",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "malicious_file",
+            "process_name": "python.exe",
+            "process_pid": 8364,
+            "api_name": null,
+            "api_summary": null,
+            "api_behaviors": [],
+            "api_parameters": {},
+            "memory_region_protection": null,
+            "call_stack_summary": null,
+            "mitre_attack": [],
+            "reason": "Malware Detection Alert"
+        },
+        {
+            "timestamp": "2026-10-02T09:26:15.750Z",
+            "rule_name": "Malicious Behavior Detection Alert: Remote Memory Write to Trusted Target Process",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "behavior",
+            "process_name": "tc04_apc_inject.exe",
+            "process_pid": 564,
+            "api_name": "WriteProcessMemory",
+            "api_summary": "WriteProcessMemory( Notepad.exe, Unbacked, 0x6 )",
+            "api_behaviors": [
+                "cross-process",
+                "parent-child"
+            ],
+            "api_parameters": {
+                "address": 2258680152064,
+                "size": 6
+            },
+            "memory_region_protection": null,
+            "call_stack_summary": "ntdll.dll|kernelbase.dll|tc04_apc_inject.exe|kernel32.dll|ntdll.dll",
+            "mitre_attack": [
+                {
+                    "tactic": "Defense Evasion (TA0005)",
+                    "technique": "Process Injection (T1055)"
+                }
+            ],
+            "reason": "Malicious Behavior Detection Alert: Remote Memory Write to Trusted Target Process"
+        },
+        {
+            "timestamp": "2026-10-02T09:26:15.760Z",
+            "rule_name": "Malicious Behavior Detection Alert: Potential Injection via Asynchronous Procedure Call",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "behavior",
+            "process_name": "tc04_apc_inject.exe",
+            "process_pid": 564,
+            "api_name": "QueueUserAPC",
+            "api_summary": "QueueUserAPC( Notepad.exe, Unbacked, NULL )",
+            "api_behaviors": [
+                "execute_shellcode",
+                "cross-process",
+                "parent-child"
+            ],
+            "api_parameters": {
+                "argument1": 2258680152064,
+                "argument2": 0,
+                "argument3": 0,
+                "procedure": 140728258718000
+            },
+            "memory_region_protection": null,
+            "call_stack_summary": null,
+            "mitre_attack": [
+                {
+                    "tactic": "Defense Evasion (TA0005)",
+                    "technique": "Process Injection (T1055.004)"
+                }
+            ],
+            "reason": "Malicious Behavior Detection Alert: Potential Injection via Asynchronous Procedure Call"
+        }
+    ],
+    "child_processes": [],
+    "network_connections": [],
+    "decoy_file_modifications": {
+        "created": [
+            "tc01_crt_inject.exe",
+            "tc02_dll_inject.exe",
+            "decoy_contract.docx.locked",
+            "data.enc",
+            "bypass_v4.exe",
+            "evil.dll",
+            "decoy_photo.jpg.locked",
+            "msf.exe",
+            "decoy_passwords.txt.locked",
+            "decoy_financial.xlsx.locked",
+            "tc06_ransom_sim.exe",
+            "evil_dll_loaded.txt",
+            "README_RESTORE_FILES.txt"
+        ],
+        "modified": [],
+        "deleted": []
+    },
+    "execution_telemetry": {
+        "main_pid": 564,
+        "exec_start_iso": "2026-10-02T09:26:09.543460+00:00",
+        "exec_end_iso": "2026-10-02T09:26:16.385400+00:00",
+        "observation_timeout_sec": 20
+    }
+}

@@ -27,7 +27,11 @@ API_SPECS = {
 
 
 def to_stack_chars(s: str) -> str:
-    chars = [f"'{c}'" for c in s] + ["0"]
+    try:
+        decoded = bytes(s, "utf-8").decode("unicode_escape").encode("latin1")
+    except Exception:
+        decoded = s.encode("utf-8", errors="ignore")
+    chars = [f"0x{b:02x}" for b in decoded] + ["0x00"]
     return "{" + ", ".join(chars) + "}"
 
 
@@ -178,32 +182,37 @@ def transform_benign_iat(code: str, seed: int = 0) -> str:
 
 
 def transform_stack_strings(code: str, seed: int = 0) -> str:
-    """Convert raw string literals outside of preprocessor lines to stack character arrays."""
+    """Convert raw string literals outside preprocessor/wide-string/comment lines to stack byte arrays."""
+    if "/* NATIVE_STACK_STRINGS */" in code:
+        return code
     lines = code.splitlines(keepends=True)
     out_lines = []
-    str_counter = 0
 
     for line in lines:
         stripped = line.strip()
-        if stripped.startswith("#include") or stripped.startswith("#pragma"):
+        if (
+            stripped.startswith("#")
+            or stripped.startswith("//")
+            or stripped.startswith("/*")
+            or stripped.startswith("*")
+            or "const char" in line
+            or "static " in line
+        ):
             out_lines.append(line)
             continue
 
         def replace_str(match):
-            nonlocal str_counter
-            lit = match.group(1)
-            # Only convert strings of length >= 2
-            if len(lit) < 2:
+            prefix = match.group(1)
+            lit = match.group(2)
+            # Skip wide strings (L"..."), format strings with %, or very short strings
+            if prefix == "L" or "%" in lit or len(lit) < 3:
                 return match.group(0)
-            str_counter += 1
-            var_name = f"_s_{str_counter}_{abs(seed) % 1000}"
-            # Return stack init if it's in a declaration context or replace with stack array
             return f"(char[]){to_stack_chars(lit)}"
 
-        new_line = re.sub(r'"([^"\\]*(?:\\.[^"\\]*)*)"', replace_str, line)
+        new_line = re.sub(r'(L?)"([^"\\]*(?:\\.[^"\\]*)*)"', replace_str, line)
         out_lines.append(new_line)
 
-    return "".join(out_lines)
+    return "/* NATIVE_STACK_STRINGS */\n" + "".join(out_lines)
 
 
 def transform_opaque_predicate(code: str, seed: int = 0) -> str:

@@ -1,0 +1,76 @@
+{
+    "metadata": {
+        "filename": "apc_injector.exe",
+        "sha256": "6ce2174d2d878a37b98c0c3d0a8ae347bd030781287c935940be17bb91187d5c",
+        "md5": "5a295785e13e534fbab00fd07f91bb23",
+        "file_size_bytes": 120513,
+        "evaluated_at": "2026-10-06T09:24:06.088857+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-06T09:23:24.108792+00:00",
+        "exec_end_iso": "2026-10-06T09:23:36.183852+00:00",
+        "main_pid": 1364,
+        "child_processes": [
+            {
+                "ProcessId": 4516,
+                "Name": "Notepad.exe",
+                "CommandLine": "notepad.exe"
+            }
+        ],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "tcp_rev_shell.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 2,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-06T09:23:25.015Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\apc_injector.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\apc_injector.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            },
+            {
+                "timestamp": "2026-10-06T09:23:25.091Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Program Files\\\\WindowsApps\\\\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe\\\\Notepad\\\\Notepad.exe",
+                "command_line": "notepad.exe",
+                "parent_image": "C:\\\\Wazuh_Testing\\\\apc_injector.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

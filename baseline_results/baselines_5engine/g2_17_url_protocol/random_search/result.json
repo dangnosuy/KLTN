@@ -1,0 +1,35 @@
+{
+  "input": "/home/dangnosuy/Documents/UIT/KLTN/sources/dataset/g2_execution_hijacking/g2_17_url_protocol.c",
+  "target": "ember",
+  "success": false,
+  "best_source": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g2_17_url_protocol/random_search/best.c",
+  "best_fitness": 0.0,
+  "best_genes": [
+    {
+      "operator": "api_indirect",
+      "seed": 1181241943
+    },
+    {
+      "operator": "call_via_pointer",
+      "seed": 958682846
+    },
+    {
+      "operator": "build_align",
+      "seed": 440213415
+    }
+  ],
+  "best_evaluation": {
+    "build": "UNDETERMINED",
+    "detectors": {},
+    "error": ""
+  },
+  "evaluations": 8,
+  "config": {
+    "query_budget": 8,
+    "min_actions": 3,
+    "max_actions": 3,
+    "seed": 42,
+    "stop_on_success": false
+  },
+  "evaluations_file": "/home/dangnosuy/Documents/UIT/KLTN/baseline_results/baselines_5engine/g2_17_url_protocol/random_search/evaluations.jsonl"
+}

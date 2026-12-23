@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "dataset_id": "defender_pilot_v2",
+  "role": "isolated_defender_validation",
+  "safety": {
+    "network": "127.0.0.1_only",
+    "persistence": "created_then_removed",
+    "payload": "benign_proof_only",
+    "external_c2": false
+  },
+  "samples": {
+    "pilot_process_chain.exe": {
+      "group": "g1_process_injection",
+      "technique": "suspended_child_remote_write_control",
+      "source": "pilot_process_chain.c",
+      "benchmark_ready": true,
+      "companions": []
+    },
+    "pilot_registry_lifecycle.exe": {
+      "group": "g2_execution_hijacking",
+      "technique": "hkcu_run_key_lifecycle_control",
+      "source": "pilot_registry_lifecycle.c",
+      "benchmark_ready": true,
+      "companions": []
+    },
+    "pilot_loopback_beacon.exe": {
+      "group": "g6_c2_network",
+      "technique": "winhttp_loopback_beacon_control",
+      "source": "pilot_loopback_beacon.c",
+      "benchmark_ready": true,
+      "companions": []
+    },
+    "pilot_clean_file_io.exe": {
+      "group": "g7_benign_controls",
+      "technique": "clean_file_io_negative_control",
+      "source": "pilot_clean_file_io.c",
+      "benchmark_ready": true,
+      "companions": []
+    }
+  }
+}

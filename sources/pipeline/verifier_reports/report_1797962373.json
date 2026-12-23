@@ -1,0 +1,42 @@
+[
+  {
+    "sample_id": "g4_01_peb_debugger",
+    "group": "g4_anti_analysis",
+    "status": "UNDETERMINED",
+    "compile_ms": 755,
+    "exec_ms": 1709,
+    "details": "Proof file C:\\C1_Sandbox\\c1_proof.txt was never generated (Timeout or Crash)"
+  },
+  {
+    "sample_id": "g4_02_peb_ntglobal",
+    "group": "g4_anti_analysis",
+    "status": "UNDETERMINED",
+    "compile_ms": 635,
+    "exec_ms": 1661,
+    "details": "Proof file C:\\C1_Sandbox\\c1_proof.txt was never generated (Timeout or Crash)"
+  },
+  {
+    "sample_id": "g4_06_rdtsc_timing",
+    "group": "g4_anti_analysis",
+    "status": "UNDETERMINED",
+    "compile_ms": 682,
+    "exec_ms": 1648,
+    "details": "Proof file C:\\C1_Sandbox\\c1_proof.txt was never generated (Timeout or Crash)"
+  },
+  {
+    "sample_id": "g4_07_sleep_accel",
+    "group": "g4_anti_analysis",
+    "status": "UNDETERMINED",
+    "compile_ms": 632,
+    "exec_ms": 2822,
+    "details": "Proof file C:\\C1_Sandbox\\c1_proof.txt was never generated (Timeout or Crash)"
+  },
+  {
+    "sample_id": "g4_14_cpuid_hypervisor",
+    "group": "g4_anti_analysis",
+    "status": "UNDETERMINED",
+    "compile_ms": 654,
+    "exec_ms": 1655,
+    "details": "Proof file C:\\C1_Sandbox\\c1_proof.txt was never generated (Timeout or Crash)"
+  }
+]

@@ -1,0 +1,58 @@
+{
+    "metadata": {
+        "filename": "file_wiper.exe",
+        "sha256": "723be0b04808f63ecc226e90737da053de484245f45a038e16ee836e3caae938",
+        "md5": "63ff85428fe85bf155564ba1a9a57706",
+        "file_size_bytes": 120059,
+        "evaluated_at": "2026-10-06T09:27:54.787356+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-06T09:27:16.943389+00:00",
+        "exec_end_iso": "2026-10-06T09:27:24.914442+00:00",
+        "main_pid": 1180,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "clip.log",
+                "crt_injector.exe",
+                "clipboard_stealer.exe",
+                "apc_injector.exe",
+                "tcp_rev_shell.exe",
+                "keys.log",
+                "ext_spoofer.exe",
+                "basic_keylogger.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 1,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-06T09:27:18.395Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\file_wiper.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\file_wiper.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

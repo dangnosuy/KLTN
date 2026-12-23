@@ -1,0 +1,145 @@
+{
+    "metadata": {
+        "filename": "schtasks_persistence.exe",
+        "sha256": "4d14f50fb40fad997bd8bcca70dd3ef1cb7f815b4ed39e43e8ac7f1ea79be281",
+        "md5": "3967eee5df167320f8441ccaf74fc40f",
+        "file_size_bytes": 123770,
+        "evaluated_at": "2026-10-07T08:59:53.751713+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "EXITED_NORMAL (Code: 0)",
+        "exec_start_iso": "2026-10-07T08:59:35.619270+00:00",
+        "exec_end_iso": "2026-10-07T08:59:43.387294+00:00",
+        "main_pid": 8056,
+        "child_processes": [],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "apc_injector.exe",
+                "winlogon_shell.exe",
+                "sysinfo_stealer.exe",
+                "tcp_rev_shell.exe",
+                "tcp_bind_shell.exe",
+                "basic_keylogger.exe",
+                "window_logger.exe",
+                "thread_hijack.exe",
+                "startup_folder.exe",
+                "wnd.log",
+                "clipboard_stealer.exe",
+                "simple_xor_ransom.exe",
+                "rc4_ransom.exe",
+                "reg_run_persistence.exe",
+                "crt_injector.exe",
+                "http_beacon.exe",
+                "ext_spoofer.exe",
+                "keys.log",
+                "wazuh_behavior_agent.py",
+                "clip.log",
+                "sys.log",
+                "file_wiper.exe",
+                "udp_beacon.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": true,
+        "suspicious_alert_count": 1,
+        "total_alert_count": 3,
+        "suspicious_alerts": [
+            {
+                "timestamp": "2026-10-07T08:59:36.875Z",
+                "rule_id": "92052",
+                "rule_level": 4,
+                "rule_description": "Windows command prompt started by an abnormal process",
+                "rule_groups": [
+                    "sysmon",
+                    "sysmon_eid1_detections",
+                    "windows"
+                ],
+                "is_suspicious": true,
+                "mitre_attack": [
+                    {
+                        "id": "T1059.003",
+                        "tactic": "Execution",
+                        "technique": "Windows Command Shell"
+                    }
+                ],
+                "event_id": "1",
+                "channel": "Microsoft-Windows-Sysmon/Operational",
+                "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+                "command_line": "C:\\\\WINDOWS\\\\system32\\\\cmd.exe /c schtasks /create /tn \\\"WinUpdate\\\" /tr \\\"C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe\\\" /sc onlogon /f",
+                "parent_image": "C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe",
+                "target_filename": null,
+                "hashes": "MD5=CE396564392FAFAAD5C07A5E2DADE4E6,SHA256=97AC98B1A92C286054CCE55239CFCCDFC23A5517BD07FE693072C9CA96C7DABB,IMPHASH=010B165E4C37F484601D3DBD700C9423"
+            }
+        ],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-07T08:59:36.875Z",
+                "rule_id": "92052",
+                "rule_level": 4,
+                "rule_description": "Windows command prompt started by an abnormal process",
+                "rule_groups": [
+                    "sysmon",
+                    "sysmon_eid1_detections",
+                    "windows"
+                ],
+                "is_suspicious": true,
+                "mitre_attack": [
+                    {
+                        "id": "T1059.003",
+                        "tactic": "Execution",
+                        "technique": "Windows Command Shell"
+                    }
+                ],
+                "event_id": "1",
+                "channel": "Microsoft-Windows-Sysmon/Operational",
+                "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+                "command_line": "C:\\\\WINDOWS\\\\system32\\\\cmd.exe /c schtasks /create /tn \\\"WinUpdate\\\" /tr \\\"C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe\\\" /sc onlogon /f",
+                "parent_image": "C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe",
+                "target_filename": null,
+                "hashes": "MD5=CE396564392FAFAAD5C07A5E2DADE4E6,SHA256=97AC98B1A92C286054CCE55239CFCCDFC23A5517BD07FE693072C9CA96C7DABB,IMPHASH=010B165E4C37F484601D3DBD700C9423"
+            },
+            {
+                "timestamp": "2026-10-07T08:59:36.920Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            },
+            {
+                "timestamp": "2026-10-07T08:59:36.931Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Windows\\\\System32\\\\cmd.exe",
+                "command_line": "C:\\\\WINDOWS\\\\system32\\\\cmd.exe /c schtasks /create /tn \\\"WinUpdate\\\" /tr \\\"C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe\\\" /sc onlogon /f",
+                "parent_image": "C:\\\\Wazuh_Testing\\\\schtasks_persistence.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

@@ -48,6 +48,26 @@ pipeline/detectors/graphify-out/
 heldout/.tools/
 heldout/reports/
 
+# Heavy ML models and vendored nested git repos (external, re-clone separately)
+Signature-base/ML-based/EMBER2024/
+Signature-base/ML-based/malconv/
+Signature-base/ML-based/sorel20m/checkpoints/
+Signature-base/yara_rules/yara_rules/yara_rules_repo/
+Signature-base/yara_rules/yara_rules/signature_base_repo/
+*.model
+*.pt
+*.h5
+*.hdf5
+
+# Per-attempt optimization artifacts (kept only local)
+baseline_results/**/attempts/
+baseline_results/**/stages/
+
+# Session tooling artifacts
+.pentest/
+.commandcode/
+Wazuh/wazuh-install-files.tar
+
 # OS and Editor
 .DS_Store
 Thumbs.db

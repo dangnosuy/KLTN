@@ -13,7 +13,9 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINES = ("clamav", "ember", "malconv", "defender", "cape")
+ENGINES = ("clamav", "ember", "malconv", "cape", "hybrid_analysis")
+OPTIONAL_ENGINES = ("defender",)
+ALL_ENGINES = ("clamav", "ember", "malconv", "defender", "cape", "hybrid_analysis")
 DEFAULTS = {
     "output_dir": "pipeline/reports/detectors",
     "static": {
@@ -21,7 +23,7 @@ DEFAULTS = {
         "timeout": 120,
         "ember_model": "Signature-base/ML-based/EMBER2024/ember2024_models/EMBER2024_PE.model",
         "malconv_model": "Signature-base/ML-based/malconv/Reference/ember-malconv/malconv.h5",
-        "ember_threshold": 0.5,
+        "ember_threshold": 0.9,
         "malconv_threshold": 0.5,
     },
     "defender": {
@@ -32,12 +34,21 @@ DEFAULTS = {
     "cape": {
         "url": "http://localhost:8000",
         "machine": "",
-        "threshold": 4.0,
+        "threshold": 1.0,
         "analysis_timeout": 120,
         "timeout": 900,
         "poll_interval": 10,
         "request_timeout": 15,
         "verify_tls": True,
+    },
+    "hybrid_analysis": {
+        "url": "https://hybrid-analysis.com",
+        "environment_id": 160,
+        "runtime": 180,
+        "network": "fully-operating",
+        "timeout": 1800,
+        "poll_interval": 10,
+        "request_timeout": 60,
     },
 }
 
@@ -81,9 +92,12 @@ def load_config(path=None):
                 config[key].update(value)
             else:
                 config[key] = value
-    for section in ("static", "defender", "cape"):
+    for section in ("static", "defender", "cape", "hybrid_analysis"):
         for key, value in config[section].items():
-            if key.endswith("threshold") or key == "threshold":
+            if section == "hybrid_analysis" and key in ("environment_id", "runtime"):
+                if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                    raise ValueError(f"{section}.{key} must be a positive integer")
+            elif key.endswith("threshold") or key == "threshold":
                 upper = 10 if section == "cape" else 1
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= upper:
                     raise ValueError(f"Invalid {section}.{key}")

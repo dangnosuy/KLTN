@@ -1,0 +1,100 @@
+{
+    "metadata": {
+        "filename": "msfee.exe",
+        "sha256": "a09e7c3e25b3993ef2aef4ff8d7612f63f116d9942e37359ee127913284a31d1",
+        "md5": "a17cfdb8912c8e8c1eaf9794e990f069",
+        "file_size_bytes": 7680,
+        "evaluated_at": "2026-10-07T11:58:02.979593+00:00"
+    },
+    "execution_telemetry": {
+        "execution_status": "UNKNOWN",
+        "exec_start_iso": "2026-10-07T11:56:58.887566+00:00",
+        "exec_end_iso": "2026-10-07T11:57:32.701381+00:00",
+        "main_pid": 12032,
+        "child_processes": [
+            {
+                "ProcessId": 2884,
+                "Name": "msfee.exe",
+                "CommandLine": "C:\\Wazuh_Testing\\msfee.exe"
+            },
+            {
+                "ProcessId": 10536,
+                "Name": "WerFault.exe",
+                "CommandLine": "C:\\WINDOWS\\SysWOW64\\WerFault.exe -u -p 12032 -s 320"
+            }
+        ],
+        "network_connections": [],
+        "decoy_file_modifications": {
+            "created": [
+                "msf.exe"
+            ],
+            "modified": [],
+            "deleted": []
+        }
+    },
+    "wazuh_behavior": {
+        "detected": false,
+        "suspicious_alert_count": 0,
+        "total_alert_count": 3,
+        "suspicious_alerts": [],
+        "all_alerts": [
+            {
+                "timestamp": "2026-10-07T11:57:00.055Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\msfee.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\msfee.exe",
+                "parent_image": "C:\\\\Users\\\\hongu\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe",
+                "target_filename": null,
+                "hashes": null
+            },
+            {
+                "timestamp": "2026-10-07T11:57:07.536Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Wazuh_Testing\\\\msfee.exe",
+                "command_line": "C:\\\\Wazuh_Testing\\\\msfee.exe",
+                "parent_image": "C:\\\\Wazuh_Testing\\\\msfee.exe",
+                "target_filename": null,
+                "hashes": null
+            },
+            {
+                "timestamp": "2026-10-07T11:57:07.595Z",
+                "rule_id": "67027",
+                "rule_level": 3,
+                "rule_description": "A process was created.",
+                "rule_groups": [
+                    "windows",
+                    " WEF"
+                ],
+                "is_suspicious": false,
+                "mitre_attack": [],
+                "event_id": "4688",
+                "channel": "Security",
+                "image": "C:\\\\Windows\\\\SysWOW64\\\\WerFault.exe",
+                "command_line": "C:\\\\WINDOWS\\\\SysWOW64\\\\WerFault.exe -u -p 12032 -s 320",
+                "parent_image": "C:\\\\Wazuh_Testing\\\\msfee.exe",
+                "target_filename": null,
+                "hashes": null
+            }
+        ]
+    }
+}

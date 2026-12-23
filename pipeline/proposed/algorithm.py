@@ -787,16 +787,22 @@ Return ONE complete, compilable C program inside a single ```c ... ``` block. Pr
         target_code = self._read_ind_source(sorted_pareto[0], source_text) if sorted_pareto else source_text
         if has_dynamic:
             header_context = self._extract_header_context(source_text, source_path)
-            prompt = f"""[C2 Trigger: {trigger_reason}]
+            op_stats_dyn = {op: round(fit, 4) for op, fit in sorted(self._op_best.items(), key=lambda kv: -kv[1])}
+            prompt = f"""[C2 Trigger: {trigger_reason} - Dynamic-Evasion Operator Selection]
 Available Operators: {sorted(self.pool.operators)}
+Operator Stats (best fitness observed this run; 0/absent = never tried or always failed): {json.dumps(op_stats_dyn, ensure_ascii=False)}
 Top Pareto Solutions: {json.dumps(pareto_summary, ensure_ascii=False)}
 Recent Failures: {json.dumps(failure_summary, ensure_ascii=False)}
 {header_context}
 [Best Candidate / Original C Source]
 ```c
-{target_code}
+{target_code[:1800]}
 ```
-Return either Option A (complete ```c ... ``` code block) or Option B (JSON thought + genes)."""
+Select a stronger set of operators from Available Operators (avoid operators in Recent Failures).
+STRONGLY prefer operators with the highest observed best fitness from Operator Stats, especially ones absent from Top Pareto Solutions.
+CRITICAL: keep the single highest-fitness operator from Top Pareto Solutions. If the best solution already uses exactly 1 real operator, keep it alone (noop filler) and propose a NEW random seed for it; otherwise keep it WITH ITS EXACT SEED and vary at most one other slot (hill-climbing).
+Prefer 1-2 real (non-noop) operators and fill the remaining positions with {{"operator": "noop", "seed": 0}};
+full source rewrites have a high compile/C1 failure rate — do NOT return code, return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"operator": "...", "seed": 42}}, ...]}}"""
         else:
             op_stats = {op: round(fit, 4) for op, fit in sorted(self._op_best.items(), key=lambda kv: -kv[1])}
             prompt = f"""[C2 Trigger: {trigger_reason} - Static PE Optimization]
@@ -817,6 +823,14 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
         self.llm_calls += 1
         try:
             raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.35)
+            # Genes-first: data shows genes-mode candidates (avg 0.61) vastly outperform
+            # full-code rewrites (avg 0.16, mostly compile/C1 failures) under tight budgets.
+            try:
+                thought, genes = parse_llm_genes(raw, set(self.pool.operators), self.config.chromosome_length)
+                if any(g.operator != "noop" for g in genes):
+                    return [ProposedIndividual(genes=genes, thought=thought, origin=f"llm_{trigger_reason.lower()}_genes")]
+            except Exception:
+                pass
             blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)(?:\n```|$)", raw, flags=re.DOTALL | re.IGNORECASE)
             code = blocks[0] if blocks else (extract_c_code(raw) if ("#include" in raw or "int main" in raw) else "")
             if code and self._is_valid_c_candidate(code, source_text):
@@ -859,7 +873,7 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 self.config.enable_coevolution
                 and self.generate is not None
                 and self.config.max_llm_calls >= 4
-                and self.config.max_evaluations > 12
+                and self.config.max_evaluations >= 6
             ):
                 seed_count = min(2, max(1, self.config.population_size // 4), self.config.max_llm_calls - 2)
                 # LLM seeds are EXTRA members on top of the GA-aligned randoms (never replace them)

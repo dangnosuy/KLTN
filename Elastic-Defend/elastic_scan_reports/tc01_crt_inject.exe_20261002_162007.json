@@ -1,0 +1,75 @@
+{
+    "filename": "tc01_crt_inject.exe",
+    "sha256": "ebf0cd1684b6d58ba23970e18270a5498a5acc6a80ae741e51903653ccec5254",
+    "md5": "fe5454723539d938651757ad6c5bebd6",
+    "file_size_bytes": 41472,
+    "execution_status": "EXITED_NORMAL (Code: 0)",
+    "elastic_behavior_detected": true,
+    "elastic_behavior_alert_count": 1,
+    "elastic_file_detected": true,
+    "elastic_file_alert_count": 1,
+    "elastic_alerts": [
+        {
+            "timestamp": "2026-10-02T09:19:58.035Z",
+            "rule_name": "Malware Detection Alert: Windows.Trojan.Metasploit",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "malicious_file",
+            "process_name": "tc01_crt_inject.exe",
+            "process_pid": 5948,
+            "api_name": null,
+            "api_summary": null,
+            "api_behaviors": [],
+            "api_parameters": {},
+            "memory_region_protection": null,
+            "call_stack_summary": null,
+            "mitre_attack": [],
+            "reason": "Malware Detection Alert: Windows.Trojan.Metasploit"
+        },
+        {
+            "timestamp": "2026-10-02T09:20:04.122Z",
+            "rule_name": "Malicious Behavior Detection Alert: Remote Memory Write to Trusted Target Process",
+            "severity": 99,
+            "risk_score": 99,
+            "event_code": "behavior",
+            "process_name": "tc01_crt_inject.exe",
+            "process_pid": 5948,
+            "api_name": "WriteProcessMemory",
+            "api_summary": "WriteProcessMemory( Notepad.exe, Unbacked, 0x14a )",
+            "api_behaviors": [
+                "cross-process",
+                "parent-child"
+            ],
+            "api_parameters": {
+                "address": 2519665213440,
+                "size": 330
+            },
+            "memory_region_protection": "R-X",
+            "call_stack_summary": "ntdll.dll|kernelbase.dll|tc01_crt_inject.exe|kernel32.dll|ntdll.dll",
+            "mitre_attack": [
+                {
+                    "tactic": "Defense Evasion (TA0005)",
+                    "technique": "Process Injection (T1055)"
+                }
+            ],
+            "reason": "Malicious Behavior Detection Alert: Remote Memory Write to Trusted Target Process"
+        }
+    ],
+    "child_processes": [],
+    "network_connections": [],
+    "decoy_file_modifications": {
+        "created": [
+            "data.enc",
+            "bypass_v4.exe",
+            "msf.exe"
+        ],
+        "modified": [],
+        "deleted": []
+    },
+    "execution_telemetry": {
+        "main_pid": 5948,
+        "exec_start_iso": "2026-10-02T09:19:57.900674+00:00",
+        "exec_end_iso": "2026-10-02T09:20:07.813192+00:00",
+        "observation_timeout_sec": 20
+    }
+}

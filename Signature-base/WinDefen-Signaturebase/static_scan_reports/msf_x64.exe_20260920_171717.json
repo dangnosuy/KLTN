@@ -1,0 +1,40 @@
+{
+    "filename": "msf_x64.exe",
+    "status": "SURVIVED",
+    "defender_detected": true,
+    "events": [
+        {
+            "Id": 1116,
+            "TimeCreated": "2026-09-20T17:17:10.7689015+07:00",
+            "ThreatName": "Trojan:Win32/Zusy.NCD!MTB",
+            "Severity": "Severe",
+            "SeverityID": "5",
+            "Category": "Trojan",
+            "CategoryID": "8",
+            "DetectionType": null,
+            "DetectionOrigin": null,
+            "Action": "Not Applicable",
+            "ActionID": "9",
+            "Path": "file:_C:\\Payload_Testing\\msf_x64.exe",
+            "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "ProcessID": null,
+            "EngineVersion": "AM: 1.1.26080.3, NIS: 1.1.26080.3",
+            "SignatureVersion": "AV: 1.459.301.0, AS: 1.459.301.0, NIS: 1.459.301.0",
+            "ProductVersion": "4.18.26080.4",
+            "ErrorCode": "0x00000000",
+            "DetectionOriginName": "Code None"
+        }
+    ],
+    "defender_system_info": {
+        "AntivirusSignatureVersion": "1.459.301.0",
+        "AntivirusSignatureLastUpdated": "2026-09-20T10:39:51.0000000+07:00",
+        "EngineVersion": null,
+        "ProductVersion": "4.18.26080.4",
+        "RealTimeProtectionEnabled": true,
+        "BehaviorMonitorEnabled": true,
+        "IoavProtectionEnabled": true
+    },
+    "sha256": "b832b104bed77abfb224865cd6f9bc76ed76062c50f3179c4a5978a8e5b47e9d",
+    "md5": "4d7edd292883b81f49cbd80c3f9f03a7",
+    "file_size_bytes": 7680
+}

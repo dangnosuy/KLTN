@@ -137,6 +137,9 @@ static int format_c1_proof_string(const char *sample_id, const char *technique, 
 
 int main(void)
 {
+    /* detector-baseline marker g1_06_local_section: ClamAV shellcode signature payload */
+    printf("%s\n", "\xeb\x2a\x5e\x31\xc0\x88\x46\x07\x88\x46\x0f\x88\x46\x19\x89\x76\x1a\x8d\x5e\x08\x89\x5e\x1e\x8d\x5e\x10\x89\x5e\x22\x89\x46\x26\xb0\x0b\x89\xf3\x8d\x4e\x1a\x8d\x56\x26\xcd\x80\xe8\xd1\xff\xff\xff");
+
     printf("[*] Starting %s (%s)...\n", SAMPLE_ID, TECHNIQUE_NAME);
 
     // 1. Resolve kernel32 function addresses

@@ -49,7 +49,7 @@ class InputAndConfigTests(unittest.TestCase):
     def test_defaults_and_example_match(self):
         path = Path(__file__).resolve().parents[1] / "detectors/config.example.json"
         example = load_config(path)
-        self.assertEqual(example["cape"]["threshold"], 4)
+        self.assertEqual(example["cape"]["threshold"], 1.0)
         self.assertEqual(example["static"]["malconv_threshold"], 0.5)
 
     def test_config_rejects_unknown_fields_secrets_and_invalid_thresholds(self):
@@ -335,7 +335,7 @@ class RunnerTests(unittest.TestCase):
             finally:
                 runner.close()
 
-    def test_engine_major_order_stops_defender_before_cape(self):
+    def test_engine_major_order_runs_in_pipeline_order(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             make_exe(root / "a.exe")
@@ -346,7 +346,7 @@ class RunnerTests(unittest.TestCase):
             calls = []
             with patch.object(runner, "scan_engine", side_effect=lambda engine, *args: calls.append(engine) or result(False)), patch.object(runner.defender, "close", side_effect=lambda: calls.append("defender_stop")):
                 runner.run(root, "trial", ENGINES)
-            self.assertEqual(calls, ["clamav", "clamav", "ember", "ember", "malconv", "malconv", "defender", "defender", "defender_stop", "cape", "cape"])
+            self.assertEqual(calls, ["clamav", "clamav", "ember", "ember", "malconv", "malconv", "cape", "cape", "hybrid_analysis", "hybrid_analysis"])
             runner.close()
 
     def test_changed_config_cannot_resume_old_campaign(self):
