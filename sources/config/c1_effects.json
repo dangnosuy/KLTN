@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "description": "Per-group expected C1 effect outcomes (channel-agnostic). The C1 verifier requires PASSED proof plus all listed outcomes present in c1_effect.txt with valid CRC32. run_value is the HKCU Run masquerade value name used by the group's baseline mechanism (empty = no persistence).",
+  "receipt_path": "C:\\C1_Sandbox\\c1_effect.txt",
+  "artifacts": {
+    "stage_dir": "%APPDATA%\\C1Stage",
+    "findings_glob": "%TEMP%\\c1_findings_*.txt",
+    "dump_glob": "%TEMP%\\~ls*.dmp"
+  },
+  "groups": {
+    "g1": {
+      "outcomes": ["payload_staged", "persistence_established"],
+      "run_value": "OneDriveUpdater"
+    },
+    "g2": {
+      "outcomes": ["persistence_established"],
+      "run_value": "MicrosoftEdgeUpdate"
+    },
+    "g3": {
+      "outcomes": ["credential_artifact_written", "persistence_established"],
+      "run_value": "IntelGfxTray"
+    },
+    "g4": {
+      "outcomes": ["payload_staged", "persistence_established"],
+      "run_value": "ChromeCoreUpdater"
+    },
+    "g5": {
+      "outcomes": ["security_tools_enumerated", "data_exfiltrated", "persistence_established"],
+      "run_value": "OneDriveWebUpdater"
+    },
+    "g6": {
+      "outcomes": ["payload_staged", "persistence_established"],
+      "run_value": "EdgeProfileUpdater"
+    },
+    "g7": {
+      "outcomes": [],
+      "run_value": ""
+    }
+  }
+}

@@ -274,6 +274,7 @@ def verify_single_sample(cfg: VMConfig, c_file: Path, prebuilt_exe: Path | None 
                 env=env,
                 capture_output=True,
                 text=True,
+                errors="replace",
                 timeout=10
             )
             time.sleep(0.5)

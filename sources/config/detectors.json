@@ -1,0 +1,53 @@
+{
+  "output_dir": "sources/build/detectors",
+  "static": {
+    "python": ".venv/bin/python3",
+    "timeout": 120,
+    "ember_model": "sources/detectors/models/EMBER2024_PE.model",
+    "malconv_model": "sources/detectors/models/malconv.h5",
+    "ember_threshold": 0.8,
+    "malconv_threshold": 0.5,
+    "persistent_worker": true
+  },
+  "defender": {
+    "snapshot": "defender_clean",
+    "staging_dir": "C:\\DetectorScans",
+    "timeout": 180
+  },
+  "sysmon": {
+    "snapshot": "defender_clean",
+    "staging_dir": "C:\\DetectorScans",
+    "timeout": 180,
+    "run_timeout": 30,
+    "threshold": 4.0
+  },
+  "cape": {
+    "url": "http://127.0.0.1:8000",
+    "machine": "",
+    "threshold": 4.0,
+    "analysis_timeout": 120,
+    "timeout": 900,
+    "poll_interval": 10,
+    "request_timeout": 30,
+    "verify_tls": false
+  },
+  "malconv2": {
+    "python": ".venv/bin/python3",
+    "timeout": 180,
+    "model": "sources/detectors/models/malconvGCT_nocat.checkpoint",
+    "threshold": 0.5
+  },
+  "yara": {
+    "rules": "sources/detectors/yara_rules/combined_rules.yarc",
+    "timeout": 180
+  },
+  "hybrid_analysis": {
+    "base_url": "https://hybrid-analysis.com",
+    "runtime": 180,
+    "network": "fully-operating",
+    "timeout": 1800,
+    "poll_interval": 15,
+    "request_timeout": 60,
+    "threat_threshold": 50
+  }
+}

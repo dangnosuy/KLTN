@@ -1,0 +1,14 @@
+# Static ML detectors (EMBER / MalConv) + analysis stack.
+# Locked to the versions proven working in ~/.venvs/thesis-ml (Python 3.11.14).
+# Install with:  <project>/.venv/bin/pip install -r sources/config/requirements.txt
+numpy==1.26.4
+lightgbm==4.7.0
+pefile==2024.8.26
+scikit-learn==1.9.1
+tensorflow-cpu==2.15.1
+keras==2.15.0
+# Authenticode feature extraction (EMBER thrember). signify 0.6.1 requires the
+# pre-0.5 pyasn1 API (pyasn1.compat.octets); keep these three pinned together.
+signify==0.6.1
+pyasn1==0.4.8
+pyasn1-modules==0.2.8

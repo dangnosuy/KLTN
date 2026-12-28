@@ -1,0 +1,40 @@
+{
+  "_comment": "Single reproduction config for E1-E4 (current_direction.md §13). One detector query = one call to the WHOLE detector set. Build/elapsed time are reported, not optimised.",
+  "ga": {
+    "population_size": 8,
+    "generations": 5,
+    "tournament_size": 3,
+    "crossover_rate": 0.7,
+    "mutation_rate": 0.2
+  },
+  "budget": {
+    "max_queries": 50,
+    "max_edits": 10,
+    "max_llm_calls": 6,
+    "max_llm_tokens": 100000
+  },
+  "coordinator": {
+    "stagnation_patience": 2,
+    "improvement_threshold": 0.0,
+    "failure_rate_threshold": 0.5
+  },
+  "seeds": [0, 1, 2],
+  "engines": ["clamav", "ember", "malconv", "defender", "sysmon"],
+  "held_out_engines": ["malconv2", "yara", "hybrid_analysis"],
+  "c1": {
+    "poll_seconds": 6.0,
+    "poll_interval": 0.5
+  },
+  "held_out": {
+    "_comment": "1 sample per group (locked 13/12) -> 7 held-out + 28 in-domain. Chosen as the lexicographically last sample of each group (deterministic, not seed-dependent).",
+    "samples": [
+      "g1_13_fiber_injection",
+      "g2_17_url_protocol",
+      "g3_15_xor_api_strings",
+      "g4_14_cpuid_hypervisor",
+      "g5_07_registry_os_query",
+      "g6_12_udp_winsock",
+      "g7_05_memory_monitor"
+    ]
+  }
+}

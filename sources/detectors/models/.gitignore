@@ -1,0 +1,5 @@
+# Model binaries are large and managed by the reproduction config
+# (see sources/config/models.json + README.md in this dir). Do not commit them.
+*
+!.gitignore
+!README.md

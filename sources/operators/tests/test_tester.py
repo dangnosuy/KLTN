@@ -111,6 +111,8 @@ class ArtefactTests(unittest.TestCase):
             self.assertTrue(source.exists())
             self.assertTrue((expected / "edit.json").exists())
             self.assertTrue((expected / "recipe.txt").exists())
+            self.assertIn("--strip-all",
+                          (expected / "recipe.txt").read_text())
             self.assertIn("--no-insert-timestamp",
                           (expected / "recipe.txt").read_text())
             edit = json.loads((expected / "edit.json").read_text())
@@ -133,7 +135,7 @@ class ArtefactTests(unittest.TestCase):
         path = next(f for f in dataset_files() if "g7_01_file_crud" in f.name)
         program = load_program(path)
         fingerprint = _source_fingerprint(program)
-        self.assertEqual(fingerprint["recipe"], 2)
+        self.assertEqual(fingerprint["recipe"], 3)
         self.assertRegex(fingerprint["shared_hash"], r"^[0-9a-f]{64}$")
 
 

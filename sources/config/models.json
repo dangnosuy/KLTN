@@ -1,0 +1,30 @@
+{
+  "//": "Model / adapter locations for the static ML detectors. Paths are relative to the REPO ROOT (/mnt/d/1-professional/projects/thesis), never absolute.",
+  "repo_root_relative": true,
+  "models": {
+    "ember": {
+      "model": "sources/detectors/models/EMBER2024_PE.model",
+      "threshold": 0.8,
+      "sha256": "4252027863492ac138785c8c18576f43dad77d00faddc14e8c0072e8db419f99",
+      "note": "LightGBM booster; feature extractor = thrember (see adapters_to_port)."
+    },
+    "malconv": {
+      "model": "sources/detectors/models/malconv.h5",
+      "threshold": 0.5,
+      "sha256": "2577fb04008be554d29377e3a5178efd4333443ba8ba230350f06cd2705ee6b6",
+      "note": "TensorFlow/Keras 2.15 checkpoint; adapter = malconv_official.py (see adapters_to_port)."
+    },
+    "malconv2": {
+      "model": "sources/detectors/models/malconvGCT_nocat.checkpoint",
+      "threshold": 0.5,
+      "reference_threshold": 0.997622,
+      "sha256": "28ea9a22e2389abaff7559ca1e78be908b7a43fb4cd3e56148d34dbc55f29e1b",
+      "note": "HELD-OUT. SOREL-20M MalConv2 = MALCONV2_CHECKPOINT_FILE in reference settings.py. PyTorch MalConvn (channels=256, window_size=256, stride=64); requires torch (NOT yet in .venv). RECONCILE threshold: reference calibrated 0.997622 (EMBER 2018) vs locked default 0.5 — decide at Phase 2.5. Adapter = port models/malconv2.py MalConvn from reference repo."
+    }
+  },
+  "adapters_to_port": {
+    "//": "Friend-repo code to COPY into sources/detectors/ during Phase 2 (do NOT import from my-friend-source at runtime).",
+    "thrember": "my-friend-source/Signature-base/ML-based/EMBER2024/src/thrember/",
+    "malconv": "my-friend-source/Signature-base/malconv_official.py"
+  }
+}

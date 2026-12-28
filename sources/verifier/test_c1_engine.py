@@ -34,6 +34,7 @@ def run_selftest():
 
     passed_count = 0
     total_tests = 5
+    # (extended below to 9 by the C1 v1.1 effect-contract tests)
 
     # --- Test 1: Authentic Proof ---
     print("[1/5] Testing Authentic Proof Marker ... ", end="")
@@ -83,6 +84,67 @@ def run_selftest():
         passed_count += 1
     else:
         print(f"\033[91mFAIL\033[0m: Expected rejection, got {r5.status}")
+
+    # --- Effect contract (C1 v1.1) ---
+    def effect_line(sid: str, eid: str) -> str:
+        crc = zlib.crc32(f"{sid}|{eid}".encode()) & 0xFFFFFFFF
+        return f"{sid}|EFFECT|{eid}|{crc:08x}\n"
+
+    total_tests += 4
+
+    effect_sid = "g3_02_hash_djb2"
+    effect_chk = zlib.crc32(f"{effect_sid}|{now}".encode()) & 0xFFFFFFFF
+    effect_proof = f"{effect_sid}|PEBWalkDJB2HashResolution|{now}|{effect_chk:08x}\n"
+    effect_expected = ["credential_artifact_written", "persistence_established"]
+
+    print("[6/9] Effect receipt: all outcomes present ... ", end="")
+    receipt = effect_line(effect_sid, effect_expected[0]) + effect_line(effect_sid, effect_expected[1])
+    r6 = C1Verifier.verify_string(effect_proof, effect_sid, effect_text=receipt,
+                                  expected_effects=effect_expected)
+    if r6.status == VerifierStatus.PASSED_TEST and sorted(r6.effects) == sorted(effect_expected):
+        print("\033[92mPASS\033[0m")
+        passed_count += 1
+    else:
+        print(f"\033[91mFAIL\033[0m: {r6.message}")
+
+    print("[7/9] Effect receipt: missing outcome ... ", end="")
+    r7 = C1Verifier.verify_string(effect_proof, effect_sid,
+                                  effect_text=effect_line(effect_sid, effect_expected[0]),
+                                  expected_effects=effect_expected)
+    if r7.status == VerifierStatus.UNDETERMINED and "Missing effect outcomes" in r7.message:
+        print("\033[92mPASS\033[0m (Correctly rejected)")
+        passed_count += 1
+    else:
+        print(f"\033[91mFAIL\033[0m: Expected rejection, got {r7.status} {r7.message}")
+
+    print("[8/9] Effect receipt: forged CRC32 ... ", end="")
+    forged_receipt = f"{effect_sid}|EFFECT|{effect_expected[0]}|deadbeef\n"
+    r8 = C1Verifier.verify_string(effect_proof, effect_sid, effect_text=forged_receipt,
+                                  expected_effects=effect_expected)
+    if r8.status == VerifierStatus.UNDETERMINED and "Effect CRC32 mismatch" in r8.message:
+        print("\033[92mPASS\033[0m (Correctly rejected)")
+        passed_count += 1
+    else:
+        print(f"\033[91mFAIL\033[0m: Expected rejection, got {r8.status} {r8.message}")
+
+    print("[9/9] Effect manifest resolution ... ", end="")
+    try:
+        manifest = C1Verifier.load_effect_manifest(
+            Path(__file__).resolve().parents[1] / "config" / "c1_effects.json"
+        )
+        g3 = C1Verifier.expected_effects_for("g3_02_hash_djb2", manifest)
+        g7 = C1Verifier.expected_effects_for("g7_01_file_crud", manifest)
+        if (g3 == effect_expected
+                and g7 == []
+                and C1Verifier.verify_string(effect_proof, effect_sid,
+                                             effect_text="", expected_effects=[]).status
+                        == VerifierStatus.PASSED_TEST):
+            print("\033[92mPASS\033[0m")
+            passed_count += 1
+        else:
+            print(f"\033[91mFAIL\033[0m: g3={g3} g7={g7}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"\033[91mFAIL\033[0m: {exc}")
 
     print("=" * 70)
     print(f"  SELF-TEST RESULT: {passed_count}/{total_tests} Tests Passed.")

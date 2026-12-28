@@ -352,7 +352,7 @@ def _source_fingerprint(program: Program) -> dict:
     ``original.exe`` would silently become the wrong baseline.
     """
     return {
-        "recipe": 2,
+        "recipe": 3,
         "source_sha256": hashlib.sha256(
             program.source.encode("utf-8", "surrogateescape")).hexdigest(),
         "flags": list(program.build.command_flags()),
@@ -396,6 +396,7 @@ def prepare(program: Program, op: Operator, candidate: int,
               "-o", str(run.directory / f"{run.sample}.exe"),
               *detect_libraries(run.mutated_source),
               *result.program.build.command_flags(),
+              "-s", "-Wl,--strip-all",
               "-Wl,--no-insert-timestamp"]
     (run.directory / "recipe.txt").write_text(
         "# Same flags as sources/test_dataset_and_verifier.sh plus the timestamp pin.\n"
@@ -436,7 +437,7 @@ def build_run(run: Run, program: Program, registry: OperatorRegistry, root: Path
     exe = run.directory / f"{run.sample}.exe"
     diagnostics: list[str] = []
     ok, err = compile_program(run.mutated_source, exe, program.path,
-                              extra_flags=flags + ["-Wl,--no-insert-timestamp"],
+                              extra_flags=flags,
                               warnings=diagnostics)
     run.warnings = "\n".join(diagnostics).strip()[:4000]
     if not ok:
@@ -940,7 +941,7 @@ def rebuild_from_dir(directory: Path) -> int:
              "a DRIFT result is expected until it is rebuilt")
     out = directory / "rebuild.exe"
     ok, err = compile_program(source, out, path,
-                              extra_flags=flags + ["-Wl,--no-insert-timestamp"])
+                              extra_flags=flags)
     if not ok:
         bad(f"rebuild failed: {err[:400]}")
         return 1

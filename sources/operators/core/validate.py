@@ -54,7 +54,7 @@ STAGE_SOURCE = ".__c1_stage.c"
 STAGE_OUTPUT = ".__c1_stage.exe"
 
 #: Pins ``TimeDateStamp``/``CheckSum`` so identical source yields identical bytes.
-REPRODUCIBLE_FLAGS: tuple[str, ...] = ("-Wl,--no-insert-timestamp",)
+REPRODUCIBLE_FLAGS: tuple[str, ...] = ("-s", "-Wl,--strip-all", "-Wl,--no-insert-timestamp")
 
 #: Ported verbatim from ``sources/test_dataset_and_verifier.sh::detect_libraries`` so that the
 #: operator pipeline links exactly like the reference runner.
@@ -65,16 +65,58 @@ _LIB_RULES: list[tuple[str, str]] = [
     (r"GetAdaptersInfo|iphlpapi\.h", "-liphlpapi"),
     (r"EnumProcesses|psapi\.h", "-lpsapi"),
     (r"NetUserEnum|NetLocalGroup|lm\.h", "-lnetapi32"),
-    (r"CryptAcquireContext|RegOpenKey|advapi32", "-ladvapi32"),
+    (r"CryptAcquireContext|RegOpenKey|RegCreateKey|RegSetValue|advapi32",
+     "-ladvapi32"),
     (r"CoCreateInstance|CLSID", "-lole32 -loleaut32"),
     (r"ShellExecute", "-lshell32"),
 ]
 
 
-def detect_libraries(source: str) -> list[str]:
+def _local_include_text(source: str, path: Path | None) -> str:
+    """Concatenate text of recursively resolved ``#include "..."`` headers.
+
+    Mirrors ``test_dataset_and_verifier.sh::local_includes`` so library
+    autodetection also sees headers carried by shared headers such as
+    ``effect.h`` / ``effect_net.h`` (e.g. wininet usage in effect_net.h).
+    """
+    chunks: list[str] = []
+    seen: set[Path] = set()
+    queue: list[tuple[str, Path]] = []
+    if path is not None:
+        queue.append((source, path.parent))
+    else:
+        queue.append((source, SHARED_INC))
+    while queue:
+        text, base = queue.pop(0)
+        for match in re.finditer(r'#include\s*"([^"]+)"', text):
+            name = match.group(1)
+            resolved: Path | None = None
+            for root in (base, SHARED_INC):
+                candidate = root / name
+                if candidate.is_file():
+                    # Canonicalize so self-references reached through
+                    # ``../shared/...`` from another header collapse into one
+                    # entry instead of growing the path without bound.
+                    resolved = candidate.resolve()
+                    break
+            if resolved is None or resolved in seen:
+                continue
+            seen.add(resolved)
+            try:
+                content = resolved.read_text(encoding="utf-8",
+                                             errors="surrogateescape")
+            except OSError:
+                continue
+            chunks.append(content)
+            queue.append((content, resolved.parent))
+    return "\n".join(chunks)
+
+
+def detect_libraries(source: str, path: Path | None = None) -> list[str]:
+    text = source + "\n" + _local_include_text(source, path)
     libs = ["-lkernel32"]
     for pattern, flags in _LIB_RULES:
-        if re.search(pattern, source):
+        if re.search(pattern, text):
             libs.extend(flags.split())
     return libs
 
@@ -186,7 +228,7 @@ def compile_program(source: str, out_exe: Path, path: Path | None = None,
         stage_out = out_exe.parent / STAGE_OUTPUT
         flags = list(extra_flags or [])
         cmd = [MINGW, "-O2", *_include_args(path), str(tmp), "-o", str(stage_out),
-               *detect_libraries(source), *REPRODUCIBLE_FLAGS, *flags]
+               *detect_libraries(source, path), *REPRODUCIBLE_FLAGS, *flags]
         try:
             try:
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
