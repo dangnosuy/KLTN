@@ -5,6 +5,20 @@
 > `python3 -m pipeline.detectors`; xem [hướng dẫn mới](detectors/README.md).
 > Các phần bên dưới mô tả pipeline cũ, được giữ lại để tương thích/tham khảo.
 
+## Proposed optimizer versions
+
+Each version of the proposed C2 + NSGA-II + LLM optimizer lives in its own
+module with a dedicated README:
+
+| Module | Summary |
+|---|---|
+| [`proposed/`](proposed/README.md) | V1 original: NSGA-II (evasion + compactness), C2 coordinator, LLM Reflexion, semantic crossover, seed reroll, untried-operator probes. |
+| [`proposed_ver_new/`](proposed_ver_new/README.md) | Experimental intermediate (pre-V3): adds V-R failure repair and V-O LLM operator synthesis. |
+| [`proposed_ver3/`](proposed_ver3/README.md) | V3 core + V4 hardening applied in place: EA-first ordering, non-EA/LLM eval caps, utility gate, elite copy cap, RNG split, infra retries, strict telemetry. |
+| [`proposed_ver5/`](proposed_ver5/README.md) | V5 scheduler hardening: hard elite cap, forced gene novelty, evaluator validation, no cache for UNDETERMINED, qualified stagnation, probe-around-elite. |
+| [`proposed_v6/`](proposed_v6/README.md) | V6 thesis-core: NSGA-II default, exploration modes (`recipe`, `semantic_c`, `operator_eoh`), dual call/token budget. |
+| [`proposed_v7/`](proposed_v7/README.md) | V7: LLM operator-only + EA seed assignment, `c2_eval_reserve`, soft novelty policy, operator catalog + proposal memory prompts. |
+
 Hệ thống đánh giá tự động đa tầng (Multi-Layer Detection Pipeline) kết hợp 3 lớp phòng thủ và 8 detector engines:
 - **Layer 1: Signature-Based**: ClamAV, YARA rules.
 - **Layer 2: ML-Based**: SOREL-20M (PyTorch DNN), EMBER 2024 (LightGBM PE Tree), MalConv (Raw Byte CNN).

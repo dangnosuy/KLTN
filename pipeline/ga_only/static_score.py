@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -98,7 +99,8 @@ def score_source(
             }
 
         # C1 Behavior Verification Gate (using sources/pipeline/vmrun_verifier.py)
-        c1_env_file = Path(__file__).resolve().parent.parent.parent / "sources" / "pipeline" / "vmrun.env"
+        default_c1_env = Path(__file__).resolve().parent.parent.parent / "sources" / "pipeline" / "vmrun.env"
+        c1_env_file = Path(os.environ.get("C1_ENV_FILE", str(default_c1_env)))
         if c1_env_file.is_file():
             try:
                 from sources.pipeline.vmrun_verifier import load_env, verify_single_sample

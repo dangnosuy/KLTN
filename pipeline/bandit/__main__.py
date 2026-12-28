@@ -35,6 +35,11 @@ def main(argv=None):
     run.add_argument("--budget", type=int, default=32)
     run.add_argument("--max-actions", type=int, default=6)
     run.add_argument("--seed", type=int, default=0)
+    run.add_argument(
+        "--no-stop-on-success",
+        action="store_true",
+        help="continue searching until query budget even after target success",
+    )
     args = parser.parse_args(argv)
     try:
         pool = load_operator_pool(args.pool)
@@ -44,7 +49,12 @@ def main(argv=None):
             return 0 if report["ready"] else 2
         if not pool.doctor()["ready"]:
             raise RuntimeError(f"Tigress binary not found: {pool.binary}")
-        config = BanditConfig(query_budget=args.budget, max_actions=args.max_actions, seed=args.seed)
+        config = BanditConfig(
+            query_budget=args.budget,
+            max_actions=args.max_actions,
+            seed=args.seed,
+            stop_on_success=not args.no_stop_on_success,
+        )
         runner = BanditRunner(pool, command_evaluator(args.score_command), detector_success(args.target), args.target, config)
         result = runner.run(args.source, args.output)
         print(json.dumps(result, indent=2, ensure_ascii=False), flush=True)

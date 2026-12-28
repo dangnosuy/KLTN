@@ -81,6 +81,57 @@ class GAOnlyTests(unittest.TestCase):
             self.assertEqual(result["best_fitness"], (output / "best.c").read_text(encoding="utf-8").count("alpha"))
             self.assertLessEqual(result["evaluations"], 12)
 
+    def test_run_until_budget_disables_convergence_stop(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            output = root / "run"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+
+            def evaluate(_candidate):
+                return 0.5, {"build": "PASSED", "detectors": {"ember": {"status": "COMPLETED", "detected": True}}}
+
+            config = GAConfig(
+                population_size=2,
+                generations=1,
+                chromosome_length=2,
+                tournament_size=2,
+                max_evaluations=6,
+                patience=1,
+                seed=7,
+                stop_on_convergence=False,
+                run_until_budget=True,
+            )
+            result = GARunner(FakePool(), evaluate, config).run(source, output)
+            self.assertEqual(result["completed_evaluations"], 6)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertTrue(result["converged"])
+
+    def test_default_convergence_stop_is_traced(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            output = root / "run"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+
+            def evaluate(_candidate):
+                return 0.5, {"build": "PASSED", "detectors": {"ember": {"status": "COMPLETED", "detected": True}}}
+
+            config = GAConfig(
+                population_size=2,
+                generations=5,
+                chromosome_length=2,
+                tournament_size=2,
+                max_evaluations=20,
+                patience=1,
+                seed=7,
+            )
+            result = GARunner(FakePool(), evaluate, config).run(source, output)
+            self.assertEqual(result["stop_reason"], "convergence_patience")
+            self.assertTrue(result["converged"])
+            self.assertFalse(result["budget_met"])
+
     def test_invalid_pool_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "pool.json"

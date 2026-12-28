@@ -28,6 +28,7 @@ def main(argv=None):
     run.add_argument("--model", default=DEFAULT_MODEL)
     run.add_argument("--base-url", default=DEFAULT_BASE_URL)
     run.add_argument("--no-review-refine", action="store_true", help="Disable Coder refinement upon Reviewer critique")
+    run.add_argument("--no-stop-on-success", action="store_true", help="continue until max-attempts even after target success")
 
     args = parser.parse_args(argv)
 
@@ -44,6 +45,7 @@ def main(argv=None):
             max_attempts=args.max_attempts,
             target=args.target,
             reviewer_refinement=not args.no_review_refine,
+            stop_on_success=not args.no_stop_on_success,
         )
         runner = MultiAgentRunner(
             client.generate,

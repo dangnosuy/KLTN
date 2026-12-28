@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from pipeline.ga_only.operators import Gene, TigressPool
+from pipeline.evaluation_protocol import PROTOCOL_VERSION
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class XPriMESConfig:
     replay_capacity: int = 64
     replay_batch_size: int = 4
     surrogate_engine: str = "ember"
+    stop_on_success: bool = True
 
     def __post_init__(self):
         if any(
@@ -68,6 +70,9 @@ class XPriMESRunner:
         self.arms = {name: Arm(name) for name in pool.operators}
         self.replay_buffer: list[ReplayItem] = []
         self.evaluations = 0
+        self.search_evaluations = 0
+        self.minimization_evaluations = 0
+        self.target_success_count = 0
 
     def _select(self) -> tuple[Arm, float]:
         draws = [
@@ -129,6 +134,10 @@ class XPriMESRunner:
         ledger,
     ) -> tuple[float, dict, bool]:
         self.evaluations += 1
+        if phase == "minimize":
+            self.minimization_evaluations += 1
+        else:
+            self.search_evaluations += 1
         trace = self.pool.transform(original, tuple(genes), candidate)
         fitness, details = self.evaluator(candidate)
         if isinstance(fitness, bool) or not isinstance(fitness, (int, float)) or not math.isfinite(fitness):
@@ -136,8 +145,12 @@ class XPriMESRunner:
         if not isinstance(details, dict):
             raise ValueError("Evaluator details must be an object")
         success = bool(self.is_success(details))
+        if success:
+            self.target_success_count += 1
         record = {
             "evaluation": self.evaluations,
+            "evaluation_index": self.evaluations,
+            "counted": True,
             "phase": phase,
             "candidate": str(candidate),
             "selected_arm": selected.name if selected else None,
@@ -145,6 +158,7 @@ class XPriMESRunner:
             "genes": [asdict(gene) for gene in genes],
             "fitness": float(fitness),
             "success": success,
+            "target_success": success,
             "details": details,
             "trace": trace,
         }
@@ -205,9 +219,11 @@ class XPriMESRunner:
             best_fitness = init_fitness
             best_source = init_candidate
             best_genes: list[Gene] = []
-            successful_genes = [] if init_success else None
+            minimized_done = bool(init_success and self.config.stop_on_success)
+            successful_genes = [] if minimized_done else None
+            stop_reason = "target_success" if minimized_done else None
 
-            if not init_success:
+            if not init_success or not self.config.stop_on_success:
                 while self.evaluations < self.config.query_budget:
                     if len(genes) >= self.config.max_actions:
                         genes = []
@@ -270,26 +286,45 @@ class XPriMESRunner:
                         best_genes = list(genes)
 
                     if success:
-                        successful_genes = self._minimize(source, genes, output, ledger)
-                        for gene in successful_genes:
-                            rewarded = self.arms[gene.operator]
-                            rewarded.alpha += 2.0
-                            rewarded.rewards += 2.0
-                        minimized = output / "minimized.c"
-                        self.pool.transform(source, tuple(successful_genes), minimized)
-                        break
+                        if not minimized_done:
+                            successful_genes = self._minimize(source, genes, output, ledger)
+                            for gene in successful_genes:
+                                rewarded = self.arms[gene.operator]
+                                rewarded.alpha += 2.0
+                                rewarded.rewards += 2.0
+                            minimized = output / "minimized.c"
+                            self.pool.transform(source, tuple(successful_genes), minimized)
+                            minimized_done = True
+                        if self.config.stop_on_success:
+                            stop_reason = "target_success"
+                            break
 
+        if stop_reason is None:
+            stop_reason = "evaluation_budget_reached"
         shutil.copyfile(best_source, output / "best.c")
         result = {
             "input": str(source),
             "target": self.target,
-            "success": successful_genes is not None,
+            "success": self.target_success_count > 0,
             "best_source": str(output / "best.c"),
             "best_fitness": best_fitness,
             "best_genes": [asdict(gene) for gene in best_genes],
             "minimized_source": str(output / "minimized.c") if successful_genes is not None else None,
             "minimized_genes": [asdict(gene) for gene in successful_genes] if successful_genes is not None else None,
             "evaluations": self.evaluations,
+            "completed_evaluations": self.evaluations,
+            "evaluation_budget": self.config.query_budget,
+            "budget_met": self.evaluations >= self.config.query_budget,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "stop_on_success": self.config.stop_on_success,
+                "query_budget": self.config.query_budget,
+            },
+            "target_success_count": self.target_success_count,
+            "search_evaluations": self.search_evaluations,
+            "minimization_evaluations": self.minimization_evaluations,
+            "converged": False,
+            "protocol_version": PROTOCOL_VERSION,
             "episodes": episode + 1,
             "arms": {name: asdict(arm) for name, arm in sorted(self.arms.items())},
             "replay_buffer_size": len(self.replay_buffer),

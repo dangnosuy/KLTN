@@ -10,6 +10,7 @@ from typing import Callable
 
 from pipeline.ga_only.algorithm import GAConfig, GARunner
 from pipeline.ga_only.operators import Gene, TigressPool
+from pipeline.evaluation_protocol import PROTOCOL_VERSION, target_success
 
 
 LLM_SYSTEM = """You design operator recipes for a defensive C detector benchmark.
@@ -36,6 +37,7 @@ class FixedHybridConfig:
     ga: GAConfig = field(default_factory=GAConfig)
     llm_fraction: float = 0.25
     parent_count: int = 5
+    run_until_budget: bool = False
 
     def __post_init__(self):
         if isinstance(self.llm_fraction, bool) or not isinstance(self.llm_fraction, (int, float)) or not 0 < self.llm_fraction <= 1:
@@ -201,16 +203,21 @@ seed range: 0 to {2**31 - 1}
                 heuristic.source = str(candidate)
                 heuristic.evaluation = {"status": "TRANSFORM_ERROR", "error": str(error)}
             evaluated.append(heuristic)
+            evaluation = heuristic.evaluation or {}
             record = {
                 "generation": generation,
                 "candidate": index,
+                "evaluation_index": self.ga.evaluations,
+                "counted": not bool(evaluation.get("cached")),
+                "phase": "search",
                 "origin": heuristic.origin,
                 "strategy": heuristic.strategy,
                 "thought": heuristic.thought,
                 "genes": [asdict(gene) for gene in heuristic.genes],
                 "fitness": heuristic.fitness if math.isfinite(heuristic.fitness) else None,
+                "target_success": target_success(evaluation, self.config.ga.target),
                 "source": heuristic.source,
-                "evaluation": heuristic.evaluation,
+                "evaluation": evaluation,
             }
             evaluation_log.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
             evaluation_log.flush()
@@ -255,7 +262,12 @@ seed range: 0 to {2**31 - 1}
             best = max(population, key=lambda item: item.fitness)
             history.append({"generation": 0, "best_fitness": best.fitness, "evaluations": self.ga.evaluations, "llm_calls": self.llm_calls})
 
-            for generation in range(1, self.config.ga.generations + 1):
+            max_generations = (
+                max(self.config.ga.generations, 200)
+                if self.config.run_until_budget
+                else self.config.ga.generations
+            )
+            for generation in range(1, max_generations + 1):
                 remaining = self.config.ga.max_evaluations - self.ga.evaluations
                 if remaining <= 0:
                     break
@@ -294,11 +306,18 @@ seed range: 0 to {2**31 - 1}
 
         if not best.source:
             raise RuntimeError("No valid best candidate was produced")
+        if self.ga.evaluations >= self.config.ga.max_evaluations:
+            stop_reason = "evaluation_budget_reached"
+        elif self.config.run_until_budget and generation >= max_generations:
+            stop_reason = "max_generations_reached"
+        else:
+            stop_reason = "generation_limit"
         best_source = output / "best.c"
         shutil.copyfile(best.source, best_source)
         result = {
             "baseline": "hybrid-fixed-eoh",
             "input": str(source),
+            "target": self.config.ga.target,
             "best_source": str(best_source),
             "best_fitness": best.fitness,
             "best_origin": best.origin,
@@ -307,11 +326,28 @@ seed range: 0 to {2**31 - 1}
             "best_genes": [asdict(gene) for gene in best.genes if gene.operator != "noop"],
             "best_evaluation": best.evaluation,
             "evaluations": self.ga.evaluations,
+            "completed_evaluations": self.ga.evaluations,
+            "evaluation_budget": self.config.ga.max_evaluations,
+            "budget_met": self.ga.evaluations >= self.config.ga.max_evaluations,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "run_until_budget": self.config.run_until_budget,
+                "target": self.config.ga.target,
+            },
+            "target_success_count": self.ga.target_success_count,
+            "converged": False,
+            "cached_evaluations": self.ga.cache_hits,
+            "protocol_version": PROTOCOL_VERSION,
             # shortcut: the shared client exposes text only; add API usage accounting when token budgets are enforced.
             "llm_calls": self.llm_calls,
             "fixed_llm_offspring": llm_quota,
             "history": history,
-            "config": {"ga": asdict(self.config.ga), "llm_fraction": self.config.llm_fraction, "parent_count": self.config.parent_count},
+            "config": {
+                "ga": asdict(self.config.ga),
+                "llm_fraction": self.config.llm_fraction,
+                "parent_count": self.config.parent_count,
+                "run_until_budget": self.config.run_until_budget,
+            },
             "evaluations_file": str(output / "evaluations.jsonl"),
             "llm_heuristics_file": str(output / "llm_heuristics.jsonl"),
         }

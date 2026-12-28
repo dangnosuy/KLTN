@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from pipeline.ga_only.operators import Gene, TigressPool
+from pipeline.evaluation_protocol import PROTOCOL_VERSION
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ class RandomSearchRunner:
         self.config = config or RandomSearchConfig()
         self.random = random.Random(self.config.seed)
         self.evaluations = 0
+        self.target_success_count = 0
         self.operator_names = sorted(self.pool.operators.keys())
         if not self.operator_names:
             raise ValueError("Operator pool has no operators")
@@ -79,6 +81,7 @@ class RandomSearchRunner:
         best_genes: list[Gene] = []
         best_evaluation: dict = {}
         success = False
+        stop_reason = None
         ledger_path = output / "evaluations.jsonl"
 
         with ledger_path.open("w", encoding="utf-8") as ledger:
@@ -94,12 +97,18 @@ class RandomSearchRunner:
                     if not isinstance(details, dict):
                         raise ValueError("Evaluator details must be an object")
                     cand_success = self.is_success(details)
+                    if cand_success:
+                        self.target_success_count += 1
                     record = {
                         "evaluation": self.evaluations,
+                        "evaluation_index": self.evaluations,
+                        "counted": True,
+                        "phase": "search",
                         "candidate": str(candidate),
                         "genes": [asdict(g) for g in genes],
                         "fitness": float(fitness),
                         "success": cand_success,
+                        "target_success": cand_success,
                         "details": details,
                         "trace": trace,
                     }
@@ -108,9 +117,13 @@ class RandomSearchRunner:
                 except Exception as error:
                     record = {
                         "evaluation": self.evaluations,
+                        "evaluation_index": self.evaluations,
+                        "counted": True,
+                        "phase": "search",
                         "candidate": str(candidate),
                         "genes": [asdict(g) for g in genes],
                         "success": False,
+                        "target_success": False,
                         "error": str(error),
                     }
                     ledger.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -126,10 +139,13 @@ class RandomSearchRunner:
                 if cand_success:
                     success = True
                     if self.config.stop_on_success:
+                        stop_reason = "target_success"
                         break
 
         if best_source is None:
             raise RuntimeError("No candidate could be transformed and evaluated")
+        if stop_reason is None:
+            stop_reason = "evaluation_budget_reached"
 
         shutil.copyfile(best_source, output / "best.c")
         result = {
@@ -141,6 +157,17 @@ class RandomSearchRunner:
             "best_genes": [asdict(g) for g in best_genes],
             "best_evaluation": best_evaluation,
             "evaluations": self.evaluations,
+            "completed_evaluations": self.evaluations,
+            "evaluation_budget": self.config.query_budget,
+            "budget_met": self.evaluations >= self.config.query_budget,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "stop_on_success": self.config.stop_on_success,
+                "query_budget": self.config.query_budget,
+            },
+            "target_success_count": self.target_success_count,
+            "converged": False,
+            "protocol_version": PROTOCOL_VERSION,
             "config": asdict(self.config),
             "evaluations_file": str(ledger_path),
         }

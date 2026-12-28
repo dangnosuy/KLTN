@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Callable
 
 from pipeline.ga_only.operators import Gene, TigressPool
+from pipeline.evaluation_protocol import PROTOCOL_VERSION, target_success
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,15 @@ class HeuristicRunner:
             "final_source": str(final_source),
             "fitness": float(fitness),
             "evaluation": evaluation,
+            "evaluations": 1,
+            "completed_evaluations": 1,
+            "evaluation_budget": 1,
+            "budget_met": True,
+            "stop_reason": "single_pass_complete",
+            "stop_policy": {"fixed_recipe": True, "target": "ember"},
+            "target_success_count": 1 if target_success(evaluation, "ember") else 0,
+            "converged": False,
+            "protocol_version": PROTOCOL_VERSION,
             "original_bytes": original_bytes,
             "final_bytes": final_bytes,
             "growth_ratio": final_bytes / original_bytes,

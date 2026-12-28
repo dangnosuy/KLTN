@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from pipeline.single_agent.algorithm import extract_c_code
+from pipeline.evaluation_protocol import PROTOCOL_VERSION
 
 PLANNER_SYSTEM = """You are a strategic Planner Agent in an academic C program normalization benchmark.
 Your role is to analyze C programs, compiler status, and structural detector scores (EMBER ML classifier and ClamAV), then produce an actionable, step-by-step transformation plan for the Coder.
@@ -51,6 +52,7 @@ class MultiAgentConfig:
     max_attempts: int = 5
     target: str = "ember"
     reviewer_refinement: bool = True
+    stop_on_success: bool = True
 
     def __post_init__(self):
         if isinstance(self.max_attempts, bool) or not isinstance(self.max_attempts, int) or self.max_attempts <= 0:
@@ -154,8 +156,11 @@ class MultiAgentRunner:
         best_source = original_copy
         best_evaluation = baseline_details
         success = self.is_success(baseline_details)
+        target_success_count = 1 if success else 0
+        evaluation_budget = self.config.max_attempts + 1
+        llm_calls = 0
 
-        if success:
+        if success and self.config.stop_on_success:
             shutil.copyfile(original_copy, output / "best.c")
             result = {
                 "input": str(source),
@@ -165,6 +170,19 @@ class MultiAgentRunner:
                 "best_fitness": best_fitness,
                 "baseline_fitness": best_fitness,
                 "attempt_count": 0,
+                "evaluations": 1,
+                "completed_evaluations": 1,
+                "evaluation_budget": evaluation_budget,
+                "budget_met": False,
+                "stop_reason": "target_success",
+                "stop_policy": {
+                    "stop_on_success": self.config.stop_on_success,
+                    "max_attempts": self.config.max_attempts,
+                },
+                "target_success_count": target_success_count,
+                "llm_calls": 0,
+                "converged": False,
+                "protocol_version": PROTOCOL_VERSION,
                 "config": asdict(self.config),
             }
             (output / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -216,6 +234,7 @@ Fitness: {latest_fitness:.4f} (baseline: {baseline_fitness:.4f})
 Target detector: {self.config.target}
 """
                 plan_text = self.generate(PLANNER_SYSTEM, planner_prompt, 0.4)
+                llm_calls += 1
                 f_plans.write(json.dumps({"attempt": attempt, "plan": plan_text}, ensure_ascii=False) + "\n")
                 f_plans.flush()
 
@@ -237,6 +256,7 @@ Target detector: {self.config.target}
 {plan_text.strip()}
 """
                 coder_response = self.generate(CODER_SYSTEM, coder_prompt, 0.7)
+                llm_calls += 1
                 candidate_code = extract_c_code(coder_response)
 
                 # 3. Reviewer Phase
@@ -254,6 +274,7 @@ Target detector: {self.config.target}
 ```
 """
                 reviewer_response = self.generate(REVIEWER_SYSTEM, reviewer_prompt, 0.2)
+                llm_calls += 1
                 verdict, critique = self._parse_review(reviewer_response)
                 latest_review = {"verdict": verdict, "critique": critique}
                 f_reviews.write(json.dumps({"attempt": attempt, "verdict": verdict, "critique": critique}, ensure_ascii=False) + "\n")
@@ -274,6 +295,7 @@ Address the critique and return the fixed complete C program.
 ```
 """
                     refine_response = self.generate(CODER_SYSTEM, refine_prompt, 0.5)
+                    llm_calls += 1
                     try:
                         candidate_code = extract_c_code(refine_response)
                     except Exception:
@@ -321,10 +343,20 @@ Address the critique and return the fixed complete C program.
                     best_source = candidate_file
                     best_evaluation = latest_feedback
 
-                if attempt_record.get("success"):
+                attempt_success = bool(attempt_record.get("success"))
+                if attempt_success:
                     success = True
-                    break
+                    target_success_count += 1
+                    if self.config.stop_on_success:
+                        break
 
+        if success and self.config.stop_on_success:
+            stop_reason = "target_success"
+        elif attempt >= self.config.max_attempts:
+            stop_reason = "evaluation_budget_reached"
+        else:
+            stop_reason = "attempt_limit"
+        completed_evaluations = attempt + 1  # baseline + attempts
         shutil.copyfile(best_source, output / "best.c")
         result = {
             "input": str(source),
@@ -335,6 +367,19 @@ Address the critique and return the fixed complete C program.
             "baseline_fitness": float(baseline_fitness),
             "best_evaluation": best_evaluation,
             "attempt_count": attempt,
+            "evaluations": completed_evaluations,
+            "completed_evaluations": completed_evaluations,
+            "evaluation_budget": evaluation_budget,
+            "budget_met": attempt >= self.config.max_attempts,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "stop_on_success": self.config.stop_on_success,
+                "max_attempts": self.config.max_attempts,
+            },
+            "target_success_count": target_success_count,
+            "llm_calls": llm_calls,
+            "converged": False,
+            "protocol_version": PROTOCOL_VERSION,
             "config": asdict(self.config),
             "plans_file": str(plans_log),
             "reviews_file": str(reviews_log),

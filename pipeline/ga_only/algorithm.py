@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Callable
 
 from .operators import Gene, TigressPool
+from pipeline.evaluation_protocol import PROTOCOL_VERSION, target_success
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,9 @@ class GAConfig:
     patience: int = 3
     max_evaluations: int = 48
     seed: int = 0
+    target: str = "ember"
+    stop_on_convergence: bool = True
+    run_until_budget: bool = False
 
     def __post_init__(self):
         integers = (self.population_size, self.generations, self.chromosome_length, self.tournament_size, self.patience, self.max_evaluations)
@@ -62,6 +66,8 @@ class GARunner:
         self.config = config or GAConfig()
         self.random = random.Random(self.config.seed)
         self.evaluations = 0
+        self.cache_hits = 0
+        self.target_success_count = 0
         self._source_cache: dict[str, tuple[float, dict]] = {}
 
     def _gene(self) -> Gene:
@@ -99,6 +105,7 @@ class GARunner:
         trace = self.pool.transform(original, individual.genes, candidate)
         digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
         if digest in self._source_cache:
+            self.cache_hits += 1
             fitness, details = self._source_cache[digest]
             details = {**details, "cached": True}
         else:
@@ -110,6 +117,8 @@ class GARunner:
             if not isinstance(details, dict):
                 raise ValueError("Evaluator details must be an object")
             self.evaluations += 1
+            if target_success(details, self.config.target):
+                self.target_success_count += 1
             self._source_cache[digest] = (float(fitness), details)
         individual.fitness = float(fitness)
         individual.source = str(candidate)
@@ -149,8 +158,15 @@ class GARunner:
         best = max(population, key=lambda item: item.fitness)
         history = [{"generation": 0, "best_fitness": best.fitness, "evaluations": self.evaluations}]
         stale = 0
+        converged = False
+        stop_reason = None
+        max_generations = (
+            max(self.config.generations, 200)
+            if self.config.run_until_budget
+            else self.config.generations
+        )
 
-        for generation in range(1, self.config.generations + 1):
+        for generation in range(1, max_generations + 1):
             if self.evaluations >= self.config.max_evaluations:
                 break
             children = []
@@ -168,7 +184,18 @@ class GARunner:
             stale = 0 if improvement >= self.config.convergence_threshold else stale + 1
             history.append({"generation": generation, "best_fitness": best.fitness, "evaluations": self.evaluations})
             if stale >= self.config.patience:
-                break
+                converged = True
+                if self.config.stop_on_convergence:
+                    stop_reason = "convergence_patience"
+                    break
+
+        if self.evaluations >= self.config.max_evaluations:
+            stop_reason = "evaluation_budget_reached"
+        elif stop_reason is None:
+            if self.config.run_until_budget and generation >= max_generations:
+                stop_reason = "max_generations_reached"
+            else:
+                stop_reason = "generation_limit"
 
         best_source = output / "best.c"
         shutil.copyfile(best.source, best_source)
@@ -179,6 +206,19 @@ class GARunner:
             "best_genes": [asdict(gene) for gene in best.genes if gene.operator != "noop"],
             "best_evaluation": best.evaluation,
             "evaluations": self.evaluations,
+            "completed_evaluations": self.evaluations,
+            "evaluation_budget": self.config.max_evaluations,
+            "budget_met": self.evaluations >= self.config.max_evaluations,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "stop_on_convergence": self.config.stop_on_convergence,
+                "run_until_budget": self.config.run_until_budget,
+                "target": self.config.target,
+            },
+            "target_success_count": self.target_success_count,
+            "converged": converged,
+            "cached_evaluations": self.cache_hits,
+            "protocol_version": PROTOCOL_VERSION,
             "history": history,
             "config": asdict(self.config),
         }

@@ -14,6 +14,7 @@ from typing import Callable
 
 from pipeline.detectors.core import log
 from pipeline.ga_only.operators import Gene, TigressPool
+from pipeline.evaluation_protocol import PROTOCOL_VERSION, target_success
 from pipeline.single_agent.algorithm import extract_c_code
 
 
@@ -66,6 +67,8 @@ class ProposedConfig:
     enable_operator_synthesis: bool = True
     max_synthesized_ops: int = 2
     synthesis_stagnation_depth: int = 2
+    target: str = "ember"
+    run_until_budget: bool = False
 
     def __post_init__(self):
         integers = (
@@ -291,6 +294,8 @@ class ProposedRunner:
         self.config = config or ProposedConfig()
         self.random = random.Random(self.config.seed)
         self.evaluations = 0
+        self.cache_hits = 0
+        self.target_success_count = 0
         self.llm_calls = 0
         self.best_hv = 0.0
         self.last_hypervolume = 0.0
@@ -503,6 +508,8 @@ class ProposedRunner:
     def _evaluate_individual(
         self, ind: ProposedIndividual, original: Path, candidate: Path
     ) -> ProposedIndividual:
+        if self.evaluations >= self.config.max_evaluations:
+            raise StopIteration("Evaluation budget exhausted")
         if ind.custom_code:
             candidate.parent.mkdir(parents=True, exist_ok=True)
             candidate.write_text(ind.custom_code, encoding="utf-8")
@@ -544,14 +551,15 @@ class ProposedRunner:
         compactness = max(0.0, min(1.0, compactness))
 
         if digest in self._source_cache:
+            self.cache_hits += 1
             fitness, details = self._source_cache[digest]
             evaluation = dict(details)
             evaluation["cached"] = True
         else:
-            if self.evaluations >= self.config.max_evaluations:
-                raise StopIteration("Evaluation budget exhausted")
             fitness, details = self.evaluator(candidate)
             self.evaluations += 1
+            if target_success(details, self.config.target):
+                self.target_success_count += 1
             evaluation = dict(details)
             self._source_cache[digest] = (fitness, details)
 
@@ -824,6 +832,7 @@ Return ONE complete, compilable C program inside a single ```c ... ``` block. Pr
 Read the cause, then fix the broken candidate: keep its obfuscation idea, repair whatever causes the failure (missing include, wrong types, missing proof calls, ...). The fixed program must compile with x86_64-w64-mingw32-gcc and must preserve the original program's behavior and its C1 proof output. Return ONLY the full fixed C code."""
         try:
             raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.2)
+            self.llm_calls += 1
             blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
             code = blocks[0] if blocks else extract_c_code(raw)
             if not code or not self._is_valid_c_candidate(code, source_text):
@@ -868,6 +877,7 @@ Return ONLY a JSON object:
 Template rules: it REPLACES the anchored node's text; must be valid C in context; reference the original node as {{node}}; use {{{{param_name}}}} if you declared a param; do not rename functions or change program semantics."""
         try:
             raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.3)
+            self.llm_calls += 1
             m = re.search(r"\{.*\}", raw, re.DOTALL)
             if not m:
                 return None
@@ -1143,7 +1153,13 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 "llm_calls": self.llm_calls,
             })
 
-            for gen in range(1, self.config.generations + 1):
+            max_generations = (
+                max(self.config.generations, 200)
+                if self.config.run_until_budget
+                else self.config.generations
+            )
+            converged = False
+            for gen in range(1, max_generations + 1):
                 if self.evaluations >= self.config.max_evaluations:
                     break
 
@@ -1157,6 +1173,8 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 else:
                     self.stagnation_counter = 0
                     self.last_hypervolume = curr_hv
+                if self.stagnation_counter >= self.config.stagnation_patience:
+                    converged = True
 
                 # Adaptive C2 Reward Tracking: adjust LLM slot quota based on Pareto Front 1 survival
                 p1_origins = {"ea": 0, "llm": 0, "hybrid": 0}
@@ -1437,6 +1455,12 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
             for ind in p1
         ]
 
+        if self.evaluations >= self.config.max_evaluations:
+            stop_reason = "evaluation_budget_reached"
+        elif self.config.run_until_budget and gen >= max_generations:
+            stop_reason = "max_generations_reached"
+        else:
+            stop_reason = "generation_limit"
         result = {
             "input": str(source),
             "best_source": str(output / "best.c"),
@@ -1446,7 +1470,20 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
             "best_origin": best_overall.origin,
             "pareto_front": pareto_front_export,
             "evaluations": self.evaluations,
+            "completed_evaluations": self.evaluations,
+            "evaluation_budget": self.config.max_evaluations,
+            "budget_met": self.evaluations >= self.config.max_evaluations,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "run_until_budget": self.config.run_until_budget,
+                "stagnation_only_triggers": True,
+                "target": self.config.target,
+            },
+            "target_success_count": self.target_success_count,
+            "converged": converged,
+            "cached_evaluations": self.cache_hits,
             "llm_calls": self.llm_calls,
+            "protocol_version": PROTOCOL_VERSION,
             "history": history,
             "c2_decisions": self.c2_decisions,
             "config": asdict(self.config),

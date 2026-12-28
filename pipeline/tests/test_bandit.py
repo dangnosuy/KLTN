@@ -43,6 +43,29 @@ class BanditTests(unittest.TestCase):
             self.assertTrue((root / "output" / "minimized.c").is_file())
             self.assertEqual(len((root / "output" / "evaluations.jsonl").read_text().splitlines()), 2)
 
+    def test_no_stop_on_success_continues_to_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }", encoding="utf-8")
+            runner = BanditRunner(
+                FakePool(),
+                lambda _path: (1.0, completed(True)),
+                lambda details: not details["detectors"]["ember"]["detected"],
+                "ember",
+                BanditConfig(query_budget=5, max_actions=2, seed=3, stop_on_success=False),
+            )
+            with patch.object(runner, "_select", return_value=(runner.arms["alpha"], 0.9)):
+                result = runner.run(source, root / "output")
+            self.assertTrue(result["success"])
+            self.assertEqual(result["evaluations"], 5)
+            self.assertEqual(result["completed_evaluations"], 5)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertGreaterEqual(result["minimization_evaluations"], 1)
+            self.assertEqual(result["target_success_count"], 5)
+            self.assertEqual(len((root / "output" / "evaluations.jsonl").read_text().splitlines()), 5)
+
     def test_failures_increment_beta_until_budget(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

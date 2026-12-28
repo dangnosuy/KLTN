@@ -301,5 +301,50 @@ class ProposedAlgorithmTests(unittest.TestCase):
             self.assertTrue(all("llm_quota" in log and "p1_origins" in log for log in c2_logs))
 
 
+class _UniquePool:
+    operators = {"flatten": object(), "split": object(), "encode_arithmetic": object()}
+
+    def transform(self, source, genes, destination):
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        active = [g for g in genes if g.operator != "noop"]
+        destination.write_text(
+            source.read_text(encoding="utf-8")
+            + "\n// "
+            + ",".join(f"{g.operator}:{g.seed}" for g in active)
+            + "\n",
+            encoding="utf-8",
+        )
+        return [{"operator": g.operator, "seed": g.seed} for g in active]
+
+
+class ProposedBudgetTests(unittest.TestCase):
+    def test_run_until_budget_reaches_evaluation_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+            details = {
+                "build": "PASSED",
+                "detectors": {"ember": {"status": "COMPLETED", "detected": True}},
+            }
+            config = ProposedConfig(
+                population_size=2,
+                generations=1,
+                chromosome_length=1,
+                tournament_size=2,
+                max_evaluations=4,
+                max_llm_calls=1,
+                enable_coevolution=False,
+                run_until_budget=True,
+                seed=3,
+            )
+            runner = ProposedRunner(_UniquePool(), lambda _path: (0.5, details), None, config)
+            result = runner.run(source, root / "output")
+            self.assertEqual(result["completed_evaluations"], 4)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertEqual(result["protocol_version"], "b20-strict-v1")
+
+
 if __name__ == "__main__":
     unittest.main()

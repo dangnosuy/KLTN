@@ -66,6 +66,26 @@ class XPriMESTests(unittest.TestCase):
             self.assertTrue((root / "output" / "best.c").is_file())
             self.assertTrue((root / "output" / "minimized.c").is_file())
 
+    def test_no_stop_on_success_reaches_query_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }", encoding="utf-8")
+            runner = XPriMESRunner(
+                FakePool(),
+                lambda _path: (1.0, completed(True, score=0.2)),
+                lambda details: not details["detectors"]["ember"]["detected"],
+                "ember",
+                XPriMESConfig(query_budget=4, max_actions=2, seed=7, stop_on_success=False),
+            )
+            result = runner.run(source, root / "output")
+            self.assertTrue(result["success"])
+            self.assertEqual(result["evaluations"], 4)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertEqual(result["target_success_count"], 4)
+            self.assertGreaterEqual(result["minimization_evaluations"], 1)
+
     def test_exhaust_budget_without_success(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

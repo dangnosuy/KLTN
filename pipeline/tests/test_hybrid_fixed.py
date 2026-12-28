@@ -17,6 +17,20 @@ class FakePool:
         return [{"operator": gene.operator, "seed": gene.seed} for gene in active]
 
 
+class SeedPool(FakePool):
+    def transform(self, source, genes, destination):
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        active = [gene for gene in genes if gene.operator != "noop"]
+        destination.write_text(
+            source.read_text(encoding="utf-8")
+            + "\n/* "
+            + ",".join(f"{gene.operator}:{gene.seed}" for gene in active)
+            + " */\n",
+            encoding="utf-8",
+        )
+        return [{"operator": gene.operator, "seed": gene.seed} for gene in active]
+
+
 class FakeModel:
     def __init__(self):
         self.calls = []
@@ -79,6 +93,30 @@ class FixedHybridTests(unittest.TestCase):
             self.assertTrue((root / "output" / "best.c").is_file())
             self.assertEqual(result["fixed_llm_offspring"], 1)
             self.assertEqual(result["baseline"], "hybrid-fixed-eoh")
+
+    def test_run_until_budget_reaches_evaluation_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+            ga = GAConfig(
+                population_size=2,
+                generations=1,
+                chromosome_length=2,
+                tournament_size=1,
+                max_evaluations=6,
+                seed=5,
+            )
+            result = FixedHybridRunner(
+                SeedPool(),
+                lambda candidate: (candidate.read_text(encoding="utf-8").count("alpha"), {"build": "PASSED"}),
+                FakeModel(),
+                FixedHybridConfig(ga=ga, llm_fraction=0.25, run_until_budget=True),
+            ).run(source, root / "output")
+            self.assertEqual(result["completed_evaluations"], 6)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertEqual(result["protocol_version"], "b20-strict-v1")
 
     def test_invalid_llm_output_is_logged_and_replaced_by_ga_candidate(self):
         with tempfile.TemporaryDirectory() as temporary:

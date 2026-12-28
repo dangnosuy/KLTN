@@ -44,6 +44,9 @@ def main(argv=None):
     run.add_argument("--generations", type=int, default=5)
     run.add_argument("--chromosome-length", type=int, default=4)
     run.add_argument("--max-evaluations", type=int, default=48)
+    run.add_argument("--target", choices=("clamav", "ember"), default="ember")
+    run.add_argument("--no-stop-on-convergence", action="store_true")
+    run.add_argument("--run-until-budget", action="store_true")
     args = parser.parse_args(argv)
     try:
         pool = load_operator_pool(args.pool)
@@ -59,6 +62,9 @@ def main(argv=None):
             chromosome_length=args.chromosome_length,
             max_evaluations=args.max_evaluations,
             seed=args.seed,
+            target=args.target,
+            stop_on_convergence=not args.no_stop_on_convergence,
+            run_until_budget=args.run_until_budget,
         )
         result = GARunner(pool, command_evaluator(args.score_command), config).run(args.source, args.output)
         print(json.dumps(result, indent=2, ensure_ascii=False), flush=True)

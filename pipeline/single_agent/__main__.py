@@ -10,7 +10,7 @@ from .algorithm import ReflexionConfig, ReflexionRunner
 from .openai_compatible import OpenAICompatibleClient
 
 
-DEFAULT_MODEL = "oc/muse-ember-1.1-free"
+DEFAULT_MODEL = "fpt/DeepSeek-V4.1-Flash-1214"
 DEFAULT_BASE_URL = "http://localhost:20128/v1"
 
 
@@ -37,6 +37,11 @@ def main(argv=None):
     run.add_argument("--score-command", required=True, help="Command printing JSON with fitness; use {source} placeholder")
     run.add_argument("--target", choices=("clamav", "ember"), default="ember")
     run.add_argument("--max-attempts", type=int, default=5)
+    run.add_argument(
+        "--no-stop-on-success",
+        action="store_true",
+        help="continue until max-attempts even after target success",
+    )
     run.add_argument("--model", default=DEFAULT_MODEL)
     run.add_argument("--base-url", default=DEFAULT_BASE_URL)
     args = parser.parse_args(argv)
@@ -53,7 +58,11 @@ def main(argv=None):
             client.generate,
             command_evaluator(args.score_command),
             detector_success(args.target),
-            ReflexionConfig(max_attempts=args.max_attempts, target=args.target),
+            ReflexionConfig(
+                max_attempts=args.max_attempts,
+                target=args.target,
+                stop_on_success=not args.no_stop_on_success,
+            ),
         )
         result = runner.run(args.source, args.output)
         print(json.dumps(result, indent=2, ensure_ascii=False), flush=True)

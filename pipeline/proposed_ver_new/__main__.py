@@ -39,6 +39,8 @@ def main(argv=None):
     run.add_argument("--model", default=DEFAULT_MODEL)
     run.add_argument("--base-url", default=DEFAULT_BASE_URL)
     run.add_argument("--seed", type=int, default=0)
+    run.add_argument("--target", choices=("clamav", "ember"), default="ember")
+    run.add_argument("--run-until-budget", action="store_true")
     run.add_argument("--no-llm", action="store_true", help="Run pure NSGA-II without LLM Reflexion")
 
     args = parser.parse_args(argv)
@@ -74,6 +76,8 @@ def main(argv=None):
             max_llm_tokens=0 if args.no_llm else args.max_llm_tokens,
             max_evaluations=args.max_evaluations,
             seed=args.seed,
+            target=args.target,
+            run_until_budget=args.run_until_budget,
         )
 
         generate_fn = client.generate if client and not args.no_llm else None

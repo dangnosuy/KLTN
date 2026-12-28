@@ -8,11 +8,13 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
 from pipeline.detectors.core import log
+from pipeline.evaluation_protocol import PROTOCOL_VERSION, target_success
 from pipeline.ga_only.operators import Gene, TigressPool
 from pipeline.single_agent.algorithm import extract_c_code
 
@@ -70,6 +72,28 @@ class ProposedConfig:
     max_op_refines_per_run: int = 2
     op_refine_min_uses: int = 3
     synthesis_stagnation_depth: int = 2
+    # Keep the expensive B20 budget focused on actual evolution.  LLM and probe
+    # candidates share the population rather than being appended beyond it.
+    min_ea_offspring: int = 3
+    llm_candidate_slots: int = 1
+    max_probes_per_generation: int = 1
+    max_probe_evaluations: int = 2
+    enable_seed_reroll: bool = False
+    max_initial_llm_seeds: int = 0
+    min_generations_before_llm: int = 2
+    selection_mode: str = "fitness_primary"  # fitness_primary | nsga2
+    deduplicate_population: bool = True
+    elite_max_copies: int = 2
+    max_non_ea_evaluations: int = 5
+    max_llm_candidate_evaluations: int = 2
+    llm_max_non_improving: int = 2
+    llm_on_stagnation_only: bool = True
+    prefer_gene_recipes: bool = True
+    max_infra_retries: int = 0
+    max_diversity_injections: int = 1
+    c2_rng_seed_offset: int = 1597334677
+    target: str = "ember"
+    run_until_budget: bool = False
 
     def __post_init__(self):
         integers = (
@@ -78,11 +102,34 @@ class ProposedConfig:
             self.chromosome_length,
             self.tournament_size,
             self.stagnation_patience,
-            self.max_llm_calls,
             self.max_evaluations,
         )
         if any(isinstance(val, bool) or not isinstance(val, int) or val <= 0 for val in integers):
             raise ValueError("All integer configurations must be positive integers")
+        non_negative_integers = (
+            self.max_llm_calls,
+            self.max_llm_tokens,
+            self.max_probes_per_generation,
+            self.max_probe_evaluations,
+            self.llm_candidate_slots,
+            self.max_initial_llm_seeds,
+            self.min_generations_before_llm,
+            self.elite_max_copies,
+            self.max_non_ea_evaluations,
+            self.max_llm_candidate_evaluations,
+            self.llm_max_non_improving,
+            self.max_infra_retries,
+            self.max_diversity_injections,
+            self.c2_rng_seed_offset,
+        )
+        if any(isinstance(val, bool) or not isinstance(val, int) or val < 0 for val in non_negative_integers):
+            raise ValueError("LLM/probe budget configurations must be non-negative integers")
+        if not isinstance(self.min_ea_offspring, int) or isinstance(self.min_ea_offspring, bool) or self.min_ea_offspring < 0:
+            raise ValueError("min_ea_offspring must be a non-negative integer")
+        if self.selection_mode not in ("fitness_primary", "nsga2"):
+            raise ValueError("selection_mode must be 'fitness_primary' or 'nsga2'")
+        if not isinstance(self.elite_max_copies, int) or isinstance(self.elite_max_copies, bool) or self.elite_max_copies < 1:
+            raise ValueError("elite_max_copies must be a positive integer")
         if self.tournament_size > self.population_size:
             raise ValueError("tournament_size cannot exceed population_size")
         for rate_name in ("crossover_rate", "mutation_rate", "noop_rate", "failure_rate_threshold", "semantic_crossover_rate"):
@@ -294,7 +341,10 @@ class ProposedRunner:
         self.generate = generate
         self.config = config or ProposedConfig()
         self.random = random.Random(self.config.seed)
+        self.c2_random = random.Random(self.config.seed ^ self.config.c2_rng_seed_offset)
         self.evaluations = 0
+        self.cache_hits = 0
+        self.target_success_count = 0
         self.llm_calls = 0
         self.best_hv = 0.0
         self.last_hypervolume = 0.0
@@ -311,6 +361,19 @@ class ProposedRunner:
         self._repairs_done: int = 0                # total repairs this run
         self._synthesized: list[str] = []          # ids of LLM-invented operators
         self._last_pareto: list = []
+        self._last_validate_error: str = ""
+        self._op_attempted: set[str] = set()
+        self._probes_scheduled: int = 0
+        self._origin_records: dict[str, int] = {}
+        self._origin_evaluations: dict[str, int] = {}
+        self._llm_events: list[dict] = []
+        self._llm_lock = threading.RLock()
+        self._probes_completed: int = 0
+        self._probe_evaluations: int = 0
+        self._llm_candidate_evaluations: int = 0
+        self._non_ea_evaluations: int = 0
+        self._llm_non_improving: int = 0
+        self._diversity_injections: int = 0
 
     def _llm_budget_exhausted(self) -> bool:
         if not self.generate or self.llm_calls >= self.config.max_llm_calls:
@@ -322,6 +385,114 @@ class ProposedRunner:
             if isinstance(used, int) and used >= max_tokens:
                 return True
         return False
+
+    def _invoke_llm(self, action: str, system: str, prompt: str, temperature: float) -> str:
+        """Run one LLM call under a single lock and retain an auditable outcome.
+
+        Serializing LLM calls is deliberate for the thesis benchmark: it keeps
+        token budget accounting, fallback metadata, and trace attribution exact.
+        """
+        with self._llm_lock:
+            if self._llm_budget_exhausted():
+                raise RuntimeError("LLM budget exhausted")
+            self.llm_calls += 1
+            call_index = self.llm_calls
+            event = {"call": call_index, "action": action, "status": "started"}
+            owner = getattr(self.generate, "__self__", None)
+            event["requested_model"] = getattr(owner, "model", None)
+            try:
+                raw = self.generate(system, prompt, temperature)
+                event.update({"status": "success", "response_chars": len(raw or "")})
+                if hasattr(owner, "get_last_metadata"):
+                    meta = owner.get_last_metadata()
+                    event["actual_model"] = meta.get("model")
+                    event["usage"] = meta.get("usage", {})
+                else:
+                    event["actual_model"] = getattr(owner, "last_model", None)
+                    event["usage"] = getattr(owner, "last_usage", {})
+                event["fallback_used"] = bool(
+                    event.get("actual_model")
+                    and event.get("requested_model")
+                    and event["actual_model"] != event["requested_model"]
+                )
+                event["model_substituted"] = event["fallback_used"]
+                return raw
+            except Exception as error:
+                event.update({
+                    "status": "error",
+                    "error_type": type(error).__name__,
+                    "error": str(error)[:500],
+                })
+                raise
+            finally:
+                self._llm_events.append(event)
+
+    @staticmethod
+    def _source_key(ind: ProposedIndividual) -> str:
+        if isinstance(ind.evaluation, dict) and ind.evaluation.get("source_sha256"):
+            return str(ind.evaluation["source_sha256"])
+        return repr(ind.key)
+
+    @staticmethod
+    def _is_non_ea_origin(origin: str) -> bool:
+        return (
+            origin == "c2_probe"
+            or origin.startswith("llm_")
+            or origin.startswith("hybrid_")
+            or origin.startswith("c2_fallback")
+        )
+
+    def _origin_budget_available(self, origin: str) -> bool:
+        if not self._is_non_ea_origin(origin):
+            return True
+        if self._non_ea_evaluations >= self.config.max_non_ea_evaluations:
+            return False
+        if origin == "c2_probe":
+            return self._probe_evaluations < self.config.max_probe_evaluations
+        return self._llm_candidate_evaluations < self.config.max_llm_candidate_evaluations
+
+    @staticmethod
+    def _is_infra_failure(details: dict | None) -> bool:
+        if not isinstance(details, dict):
+            return False
+        if details.get("build") == "UNDETERMINED":
+            return True
+        error = str(details.get("error") or "").lower()
+        return "hybrid_analysis" in error or "connection failed" in error or "timed out" in error
+
+    def _selection_pool(self, combined: list[ProposedIndividual]) -> list[ProposedIndividual]:
+        if not self.config.deduplicate_population:
+            return list(combined)
+        groups: dict[str, list[ProposedIndividual]] = {}
+        order: list[str] = []
+        for ind in combined:
+            key = self._source_key(ind)
+            if key not in groups:
+                groups[key] = []
+                order.append(key)
+            groups[key].append(ind)
+        for members in groups.values():
+            members.sort(key=lambda item: (item.fitness, item.objectives[1]), reverse=True)
+        max_fitness = max((ind.fitness for ind in combined), default=0.0)
+        selected: list[ProposedIndividual] = []
+        overflow: list[ProposedIndividual] = []
+        for key in order:
+            members = groups[key]
+            is_elite = max_fitness > 0 and members[0].fitness == max_fitness
+            allowed = self.config.elite_max_copies if is_elite else 1
+            selected.extend(members[:allowed])
+            overflow.extend(members[allowed:])
+        # If the population is undersized, backfill remaining duplicates.
+        if len(selected) < self.config.population_size:
+            selected.extend(overflow)
+        return selected
+
+    def _select_population(self, combined: list[ProposedIndividual]) -> list[ProposedIndividual]:
+        candidates = self._selection_pool(combined)
+        if self.config.selection_mode == "fitness_primary":
+            candidates.sort(key=lambda ind: (ind.fitness, ind.objectives[1]), reverse=True)
+            return candidates[: self.config.population_size]
+        return environmental_selection(candidates, self.config.population_size)
 
     def _sample_gene(self, exclude_ops: set[str] | None = None) -> Gene:
         # Draw exactly like GARunner._gene (tuple order, no excludes) so EA offspring are RNG-comparable with GA-Only
@@ -341,6 +512,8 @@ class ProposedRunner:
 
     def _tournament(self, population: list[ProposedIndividual]) -> ProposedIndividual:
         sample = self.random.sample(population, self.config.tournament_size)
+        if self.config.selection_mode == "fitness_primary":
+            return max(sample, key=lambda ind: (ind.fitness, ind.objectives[1]))
         best = sample[0]
         for ind in sample[1:]:
             if crowded_comparison(ind, best):
@@ -511,6 +684,8 @@ class ProposedRunner:
     def _evaluate_individual(
         self, ind: ProposedIndividual, original: Path, candidate: Path
     ) -> ProposedIndividual:
+        if self.evaluations >= self.config.max_evaluations:
+            raise StopIteration("Evaluation budget exhausted")
         if ind.custom_code:
             candidate.parent.mkdir(parents=True, exist_ok=True)
             candidate.write_text(ind.custom_code, encoding="utf-8")
@@ -552,16 +727,31 @@ class ProposedRunner:
         compactness = max(0.0, min(1.0, compactness))
 
         if digest in self._source_cache:
+            self.cache_hits += 1
             fitness, details = self._source_cache[digest]
             evaluation = dict(details)
             evaluation["cached"] = True
         else:
-            if self.evaluations >= self.config.max_evaluations:
-                raise StopIteration("Evaluation budget exhausted")
             fitness, details = self.evaluator(candidate)
+            attempt = 1
+            while self._is_infra_failure(details) and attempt <= self.config.max_infra_retries:
+                fitness, details = self.evaluator(candidate)
+                attempt += 1
             self.evaluations += 1
+            self._origin_evaluations[ind.origin] = self._origin_evaluations.get(ind.origin, 0) + 1
+            if self._is_non_ea_origin(ind.origin):
+                self._non_ea_evaluations += 1
+                if ind.origin == "c2_probe":
+                    self._probe_evaluations += 1
+                else:
+                    self._llm_candidate_evaluations += 1
+            if target_success(details, self.config.target):
+                self.target_success_count += 1
             evaluation = dict(details)
+            evaluation["evaluator_attempts"] = attempt
             self._source_cache[digest] = (fitness, details)
+
+        self._origin_records[ind.origin] = self._origin_records.get(ind.origin, 0) + 1
 
         evaluation["source_sha256"] = digest
         evaluation["trace"] = trace
@@ -578,6 +768,7 @@ class ProposedRunner:
         for g in ind.genes:
             if g.operator == "noop":
                 continue
+            self._op_attempted.add(g.operator)
             self._op_uses[g.operator] = self._op_uses.get(g.operator, 0) + 1
             if evaluation.get("build") != "PASSED":
                 notes = self._op_fail_notes.setdefault(g.operator, [])
@@ -615,7 +806,6 @@ class ProposedRunner:
         jobs = []
         for idx in range(min(seed_count, len(seed_strategies), self.config.max_llm_calls - self.llm_calls)):
             strat_name, strat_desc, temp = seed_strategies[idx]
-            self.llm_calls += 1
             prompt = f"""Gen-0 Co-Evolutionary Semantic Seeding (Seed {idx + 1}: {strat_name})
 Synthesize a high-quality, compact, evasive C variant from the original program to seed Generation 0 alongside GA syntactic individuals.
 
@@ -636,7 +826,7 @@ Synthesize a high-quality, compact, evasive C variant from the original program 
         def _call(job):
             strat_name, temp, prompt = job
             try:
-                raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, temp)
+                raw = self._invoke_llm("semantic_seed", PROPOSED_LLM_SYSTEM, prompt, temp)
                 blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
                 code = blocks[0] if blocks else extract_c_code(raw)
                 if self._is_valid_c_candidate(code, source_text):
@@ -671,11 +861,11 @@ Synthesize a high-quality, compact, evasive C variant from the original program 
     ) -> ProposedIndividual | None:
         if self._llm_budget_exhausted():
             return None
-        self.llm_calls += 1
         diag1 = self._detector_breakdown(parent1.evaluation)
         diag2 = self._detector_breakdown(parent2.evaluation)
         has_dynamic = (
-            "cape" in diag1 or "defender" in diag1 or "cape" in diag2 or "defender" in diag2
+            not self.config.prefer_gene_recipes
+            and ("cape" in diag1 or "defender" in diag1 or "cape" in diag2 or "defender" in diag2)
         )
         if not has_dynamic:
             prompt = f"""Co-Evolutionary Gene Crossover (Static PE Optimization)
@@ -687,7 +877,7 @@ Prefer 1-2 real (non-noop) operators total; fill remaining slots with {{"operato
 Stacking many heavy operators usually degrades PE section entropy/IAT features and the C1 pass rate.
 Return ONLY a valid JSON object: {{"thought": "...", "genes": [{{"operator": "...", "seed": 42}}, ...]}}"""
             try:
-                raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.35)
+                raw = self._invoke_llm("semantic_crossover", PROPOSED_LLM_SYSTEM, prompt, 0.35)
                 thought, genes = parse_llm_genes(raw, set(self.pool.operators), self.config.chromosome_length)
                 return ProposedIndividual(genes=genes, thought=thought, origin="llm_semantic_crossover")
             except Exception:
@@ -714,7 +904,7 @@ Diagnostics: {json.dumps(diag2, ensure_ascii=False)}
 [Strict Requirements]
 Return ONE complete, compilable C program inside a single ```c ... ``` block. Preserve C1 proof and payload semantics."""
         try:
-            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.35)
+            raw = self._invoke_llm("semantic_crossover", PROPOSED_LLM_SYSTEM, prompt, 0.35)
             blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
             code = blocks[0] if blocks else extract_c_code(raw)
             if self._is_valid_c_candidate(code, fallback_source):
@@ -736,9 +926,11 @@ Return ONE complete, compilable C program inside a single ```c ... ``` block. Pr
     ) -> ProposedIndividual | None:
         if self._llm_budget_exhausted():
             return None
-        self.llm_calls += 1
         diag = self._detector_breakdown(parent.evaluation)
-        has_dynamic = "cape" in diag or "defender" in diag
+        has_dynamic = (
+            not self.config.prefer_gene_recipes
+            and ("cape" in diag or "defender" in diag)
+        )
         if not has_dynamic:
             op_stats = {op: round(fit, 4) for op, fit in sorted(self._op_best.items(), key=lambda kv: -kv[1])}
             prompt = f"""Co-Evolutionary Gene Mutation (Static PE Optimization)
@@ -750,7 +942,7 @@ Prefer 1-2 real (non-noop) operators and fill remaining positions with {{"operat
 stacking many heavy operators usually degrades PE section entropy/IAT features and the C1 pass rate.
 Return ONLY a valid JSON object: {{"thought": "...", "genes": [{{"operator": "...", "seed": 42}}, ...]}}"""
             try:
-                raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.45)
+                raw = self._invoke_llm("semantic_mutation", PROPOSED_LLM_SYSTEM, prompt, 0.45)
                 thought, genes = parse_llm_genes(raw, set(self.pool.operators), self.config.chromosome_length)
                 return ProposedIndividual(genes=genes, thought=thought, origin="llm_semantic_mutation")
             except Exception:
@@ -770,7 +962,7 @@ Diagnostics: {json.dumps(diag, ensure_ascii=False)}
 [Strict Requirements]
 Return ONE complete, compilable C program inside a single ```c ... ``` block. Preserve C1 proof and payload semantics."""
         try:
-            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.45)
+            raw = self._invoke_llm("semantic_mutation", PROPOSED_LLM_SYSTEM, prompt, 0.45)
             blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
             mutated = blocks[0] if blocks else extract_c_code(raw)
             if self._is_valid_c_candidate(mutated, fallback_source):
@@ -842,9 +1034,8 @@ Return ONE complete, compilable C program inside a single ```c ... ``` block. Pr
 Read the cause, then fix the broken candidate: keep its obfuscation idea, repair whatever causes the failure (missing include, wrong types, missing proof calls, ...). The fixed program must compile with x86_64-w64-mingw32-gcc and must preserve the original program's behavior and its C1 proof output. Return ONLY the full fixed C code."""
         if self._llm_budget_exhausted():
             return None
-        self.llm_calls += 1
         try:
-            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.2)
+            raw = self._invoke_llm("candidate_repair", PROPOSED_LLM_SYSTEM, prompt, 0.2)
             blocks = re.findall(r"```(?:c|cpp)?\s*\n(.*?)\n```", raw, flags=re.DOTALL | re.IGNORECASE)
             code = blocks[0] if blocks else extract_c_code(raw)
             if not code or not self._is_valid_c_candidate(code, source_text):
@@ -865,6 +1056,23 @@ Read the cause, then fix the broken candidate: keep its obfuscation idea, repair
 
     def _synthesize_new_operator(self, source_text: str, source: Path):
         op_stats = {op: round(fit, 4) for op, fit in sorted(self._op_best.items(), key=lambda kv: -kv[1])}
+        try:
+            from sources.operators.core.program import load_program
+            program = load_program(source)
+            examples = []
+            for kind in self._SYNTH_KINDS:
+                for node in program.index.by_kind.get(kind, ()):
+                    if node_ok(node):
+                        snippet = " ".join(source_text[node.start:node.end].split())[:180]
+                        examples.append(f"- {kind} (func={node.func or '<global>'}): {snippet}")
+                        break
+            anchor_examples = "\n".join(examples)
+        except Exception:
+            anchor_examples = "(unavailable)"
+        if len(source_text) > 4400:
+            source_excerpt = source_text[:1800] + "\n... [middle omitted] ...\n" + source_text[-2400:]
+        else:
+            source_excerpt = source_text
         prompt = f"""The evolutionary search is stuck: hypervolume has not improved for {self.stagnation_counter} generations.
 
 Operators tried so far and their best observed scores (0 = tried and always failed):
@@ -873,9 +1081,12 @@ Operators tried so far and their best observed scores (0 = tried and always fail
 All-time best individuals:
 {json.dumps([{"genes": [g.operator for g in getattr(i, 'genes', ())], "fitness": round(getattr(i, 'fitness', 0.0), 4)} for i in self._select_reflexion_targets(self._last_pareto or [], [])][:5], ensure_ascii=False)}
 
+[Anchor kinds available in this program — pick one and make the template valid at that node kind]
+{anchor_examples}
+
 [The program being obfuscated — read it, find what the operators above cannot express]
 ```c
-{source_text[:2200]}
+{source_excerpt}
 ```
 
 Invent ONE new source-transformation operator that none of the tried operators covers, aimed at what would make this program harder to detect while keeping its behavior identical.
@@ -886,42 +1097,67 @@ Return ONLY a JSON object:
   "param_name": "optional int param name", "param_min": 1, "param_max": 255,
   "helper_code": "optional C block, must be wrapped in #ifndef/#define/#endif"}}
 
-Template rules: it REPLACES the anchored node's text; must be valid C in context; reference the original node as {{node}}; use {{{{param_name}}}} if you declared a param; do not rename functions or change program semantics."""
-        if self._llm_budget_exhausted():
-            return None
-        self.llm_calls += 1
-        try:
-            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.3)
-            m = re.search(r"\{.*\}", raw, re.DOTALL)
-            if not m:
-                log(f"V-O synthesis reject: no JSON in reply ({(raw or '')[:80]!r})")
+Template rules: it REPLACES the anchored node's text; must be valid C in context; the template MUST contain the literal token {{node}} exactly where the original node text is to be kept; use {{param_name}} (single braces) if you declared a param; do not rename functions or change program semantics.
+
+Example of a valid JSON answer:
+{{"op_id": "wrap_stmt", "anchor_kind": "Stmt", "description": "wrap the statement in a do-while(0) block",
+  "template": "do {{ {{node}} }} while (0);"}}
+
+Do NOT return a full C program; return a small template for the anchored node."""
+        for attempt in range(2):
+            if self._llm_budget_exhausted():
                 return None
-            spec = json.loads(m.group(0))
-            return self._materialize_operator(spec, source_text, source)
-        except Exception as err:
-            log(f"V-O synthesis parse failed: {str(err)[:120]}")
-            return None
+            try:
+                raw = self._invoke_llm("operator_synthesis", PROPOSED_LLM_SYSTEM, prompt, 0.3)
+                m = re.search(r"\{.*\}", raw, re.DOTALL)
+                if not m:
+                    reason = "no JSON object in reply"
+                else:
+                    spec = json.loads(m.group(0))
+                    result = self._materialize_operator(spec, source_text, source)
+                    if result:
+                        return result
+                    reason = self._last_validate_error or "validation failed"
+            except Exception as err:
+                reason = f"{type(err).__name__}: {str(err)[:120]}"
+            log(f"V-O synthesis retry {attempt + 1} after: {reason[:160]}")
+            prompt = prompt + (
+                "\n\nYour last answer was rejected: " + reason[:300] +
+                "\nRe-emit ONLY one corrected JSON object. The 'template' field MUST contain the literal "
+                "token {node} exactly where the original anchored statement must be preserved "
+                "(example template: \"do { {node} } while (0);\")."
+            )
+        return None
 
     def _materialize_operator(self, spec: dict, source_text: str, source: Path):
         from sources.operators.core.registry import Operator
         op_id = re.sub(r"\W+", "_", str(spec.get("op_id", ""))).strip("_").lower()
         if not op_id:
+            self._last_validate_error = "empty op_id"
             log("OP-VALIDATE reject: empty op_id")
             return None
         full_id = f"llm_{op_id}"[:60]
         kind = spec.get("anchor_kind")
         if kind not in self._SYNTH_KINDS:
+            self._last_validate_error = f"bad anchor_kind {kind!r}"
             log(f"OP-VALIDATE reject {full_id}: bad anchor_kind {kind!r}")
             return None
         template = str(spec.get("template", ""))
+        template = template.replace("{{node}}", "{node}")
         if "{node}" not in template:
+            self._last_validate_error = "template missing {node}"
             log(f"OP-VALIDATE reject {full_id}: template missing {{node}}")
             return None
+        template = re.sub(r"\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}", r"{\1}", template)
         params_schema = {}
         pname = spec.get("param_name")
         if pname:
             params_schema[str(pname)] = {"type": "integer", "minimum": int(spec.get("param_min", 1)),
                                           "maximum": int(spec.get("param_max", 255)), "default": int(spec.get("param_min", 1))}
+        for placeholder in re.finditer(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", template):
+            name = placeholder.group(1)
+            if name != "node" and name not in params_schema and "param" in name.lower():
+                params_schema[name] = {"type": "integer", "minimum": 1, "maximum": 255, "default": 1}
         helper_code = str(spec.get("helper_code", "") or "")
         template_fn = self._make_template_apply_fn(template, params_schema, helper_code, full_id)
 
@@ -943,42 +1179,56 @@ Template rules: it REPLACES the anchored node's text; must be valid C in context
             program = load_program(source)
             nodes = [n for n in program.index.by_kind.get(kind, ()) if node_ok(n)]
             if not nodes:
+                self._last_validate_error = f"no {kind} node in program"
                 log(f"OP-VALIDATE reject {full_id}: no {kind} node in program")
                 return None
             # validate against a THROWAWAY registry: the op must not pollute the
             # real pool before it proves it can transform the actual program.
             val_reg = OperatorRegistry()
             val_reg.register(op)
-            res = apply_edit(program, Edit.make(op.id, anchor_for(nodes[0]), version=1), val_reg)
-            if not res.ok or res.program is None:
-                log(f"OP-VALIDATE reject {full_id}: apply_edit failed")
+            cand = None
+            last_failure = ""
+            source_sha = hashlib.sha256(source_text.encode()).hexdigest()
+            inc = ["-I", str(source.parent), "-I", str(source.parent.parent / "shared")]
+            for node in nodes[:30]:
+                attempt = apply_edit(program, Edit.make(op.id, anchor_for(node), version=1), val_reg)
+                if not attempt.ok or attempt.program is None:
+                    last_failure = f"{attempt.status}: {attempt.detail}"
+                    continue
+                candidate_text = attempt.program.source
+                if hashlib.sha256(candidate_text.encode()).hexdigest() == source_sha:
+                    last_failure = "no-op transform"
+                    continue
+                with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False, encoding="utf-8") as tf:
+                    tf.write(candidate_text)
+                    tmp_path = tf.name
+                try:
+                    chk = subprocess.run(["x86_64-w64-mingw32-gcc", "-fsyntax-only", *inc, tmp_path],
+                                         capture_output=True, text=True, timeout=60)
+                    if chk.returncode != 0:
+                        last_failure = f"gcc syntax fail: {(chk.stderr or '')[-160:]}"
+                        continue
+                finally:
+                    Path(tmp_path).unlink(missing_ok=True)
+                cand = candidate_text
+                break
+            if cand is None:
+                self._last_validate_error = f"apply_edit failed across anchors ({last_failure[:200]})"
+                log(f"OP-VALIDATE reject {full_id}: apply_edit failed across {min(len(nodes), 30)} anchors ({last_failure[:200]})")
                 return None
-            cand = res.program.source
-            if hashlib.sha256(cand.encode()).hexdigest() == hashlib.sha256(source_text.encode()).hexdigest():
-                log(f"OP-VALIDATE reject {full_id}: no-op transform")
-                return None  # no-op transform: rejected
-            with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False, encoding="utf-8") as tf:
-                tf.write(cand)
-                tmp_path = tf.name
-            try:
-                inc = ["-I", str(source.parent), "-I", str(source.parent.parent / "shared")]
-                chk = subprocess.run(["x86_64-w64-mingw32-gcc", "-fsyntax-only", *inc, tmp_path],
-                                     capture_output=True, text=True, timeout=60)
-                if chk.returncode != 0:
-                    log(f"OP-VALIDATE reject {full_id}: clang syntax fail: {(chk.stderr or '')[-160:]}")
-                    return None
-            finally:
-                Path(tmp_path).unlink(missing_ok=True)
         except Exception as err:
+            self._last_validate_error = f"validation exception: {type(err).__name__}: {str(err)[:160]}"
             log(f"OP-VALIDATE reject {full_id}: validation exception: {type(err).__name__}: {str(err)[:160]}")
             return None
         try:
             self.pool.registry.register(op)
             self.pool.operators[full_id] = op
         except Exception as err:
+            self._last_validate_error = f"register fail: {err}"
             log(f"OP-VALIDATE reject {full_id}: register fail: {err}")
             return None
         self._synthesized.append(full_id)
+        self._last_validate_error = ""
         return full_id
 
     @staticmethod
@@ -1061,9 +1311,8 @@ Return ONLY a JSON object:
 Template rules: it REPLACES the anchored node's text; must be valid C in context; reference the original node as {{node}}; keep the program's behavior identical; avoid constructs the failure samples show as broken (e.g. anything the optimizer deletes, wrong types, missing includes)."""
         if self._llm_budget_exhausted():
             return None
-        self.llm_calls += 1
         try:
-            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.25)
+            raw = self._invoke_llm("operator_refine", PROPOSED_LLM_SYSTEM, prompt, 0.25)
             m = re.search(r"\{.*\}", raw, re.DOTALL)
             if not m:
                 log(f"L3b refine reject: no JSON in reply ({(raw or '')[:80]!r})")
@@ -1152,9 +1401,8 @@ CRITICAL: keep the single highest-fitness operator from Top Pareto Solutions. If
 Prefer 1-2 real (non-noop) operators and fill the remaining positions with {{"operator": "noop", "seed": 0}};
 stacking many heavy operators usually degrades PE section entropy/IAT features and the C1 pass rate.
 Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"operator": "...", "seed": 42}}, ...]}}"""
-        self.llm_calls += 1
         try:
-            raw = self.generate(PROPOSED_LLM_SYSTEM, prompt, 0.35)
+            raw = self._invoke_llm(f"reflexion_{trigger_reason.lower()}", PROPOSED_LLM_SYSTEM, prompt, 0.35)
             # Genes-first: data shows genes-mode candidates (avg 0.61) vastly outperform
             # full-code rewrites (avg 0.16, mostly compile/C1 failures) under tight budgets.
             try:
@@ -1206,14 +1454,26 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 and self.generate is not None
                 and self.config.max_llm_calls >= 4
                 and self.config.max_evaluations >= 6
+                and self.config.max_initial_llm_seeds > 0
             ):
-                seed_count = min(2, max(1, self.config.population_size // 4), self.config.max_llm_calls - 2)
-                # LLM seeds are EXTRA members on top of the GA-aligned randoms (never replace them)
-                population.extend(self._generate_semantic_seeds(source_text, source, seed_count))
+                seed_count = min(
+                    self.config.max_initial_llm_seeds,
+                    2,
+                    max(1, self.config.population_size // 4),
+                    self.config.max_llm_calls - 2,
+                )
+                seeds = self._generate_semantic_seeds(source_text, source, seed_count)
+                # Seeds occupy initial population slots instead of expanding the
+                # population beyond its configured size.
+                if seeds:
+                    population = population[: max(0, self.config.population_size - len(seeds))] + seeds
 
             gen_dir = output / "candidates" / "generation-000"
             gen_dir.mkdir(parents=True, exist_ok=True)
+            evaluated_initial: list[ProposedIndividual] = []
             for idx, ind in enumerate(population):
+                if not self._origin_budget_available(ind.origin):
+                    continue
                 cand = gen_dir / f"candidate-{idx:03d}.c"
                 try:
                     self._evaluate_individual(ind, source, cand)
@@ -1223,6 +1483,7 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                     ind.objectives = (0.0, 0.0)
                     ind.fitness = 0.0
                     ind.evaluation = {"build": "BUILD_FAIL", "error": str(err)}
+                evaluated_initial.append(ind)
                 rec = {
                     "generation": 0,
                     "candidate": idx,
@@ -1236,12 +1497,14 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 f_eval.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 f_eval.flush()
 
+            population = self._select_population(evaluated_initial)
             fronts = fast_non_dominated_sort(population)
             p1 = fronts[0] if fronts else []
             self._last_pareto = p1
             assign_crowding_distance(p1)
             self.last_hypervolume = calculate_2d_hypervolume(p1)
             best_ind = max(population, key=lambda item: (item.fitness, item.objectives[1]))
+            best_seen = best_ind
 
             history.append({
                 "generation": 0,
@@ -1252,7 +1515,15 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 "llm_calls": self.llm_calls,
             })
 
-            for gen in range(1, self.config.generations + 1):
+            max_generations = (
+                max(self.config.generations, 200)
+                if self.config.run_until_budget
+                else self.config.generations
+            )
+            converged = False
+            last_hv_improvement = float("inf")
+            last_fitness_improvement = float("inf")
+            for gen in range(1, max_generations + 1):
                 if self.evaluations >= self.config.max_evaluations:
                     break
 
@@ -1260,12 +1531,8 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 failure_rate = len(failures) / max(1, len(population))
 
                 curr_hv = calculate_2d_hypervolume(p1)
-                hv_improvement = curr_hv - self.last_hypervolume
-                if hv_improvement < 0.005:
-                    self.stagnation_counter += 1
-                else:
-                    self.stagnation_counter = 0
-                    self.last_hypervolume = curr_hv
+                hv_improvement = last_hv_improvement
+                previous_best_fitness = best_seen.fitness
 
                 # Adaptive C2 Reward Tracking: adjust LLM slot quota based on Pareto Front 1 survival
                 p1_origins = {"ea": 0, "llm": 0, "hybrid": 0}
@@ -1287,7 +1554,18 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 c2_action = "STANDARD_EA"
                 llm_candidates: list[ProposedIndividual] = []
                 synthesis_note = None
-                can_call_llm = (self.llm_calls < self.config.max_llm_calls) and (self.generate is not None)
+                effective_min_ea = min(self.config.min_ea_offspring, self.config.population_size)
+                non_ea_capacity = max(0, self.config.population_size - effective_min_ea)
+                llm_eval_remaining = max(0, self.config.max_llm_candidate_evaluations - self._llm_candidate_evaluations)
+                non_ea_remaining = max(0, self.config.max_non_ea_evaluations - self._non_ea_evaluations)
+                llm_slots = min(self.config.llm_candidate_slots, non_ea_capacity, llm_eval_remaining, non_ea_remaining)
+                can_call_llm = (
+                    gen > self.config.min_generations_before_llm
+                    and llm_slots > 0
+                    and self._llm_non_improving < self.config.llm_max_non_improving
+                    and (not self.config.llm_on_stagnation_only or self.stagnation_counter > 0)
+                    and not self._llm_budget_exhausted()
+                )
 
                 # Stagnation observation: count EVERY time the search is detected stuck,
                 # regardless of which C2 branch consumes the LLM slot this generation.
@@ -1305,6 +1583,9 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                     synthesis_note = self._synthesize_new_operator(source_text, source)
                     if synthesis_note:
                         log(f"V-O synthesized new operator: {synthesis_note}")
+                    # Synthesis may have consumed the final call.  Never continue
+                    # using the stale pre-synthesis budget decision.
+                    can_call_llm = not self._llm_budget_exhausted()
 
                 if can_call_llm and failure_rate >= self.config.failure_rate_threshold:
                     # V-R: prefer repairing the most promising failure with the real
@@ -1367,10 +1648,10 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                     can_call_llm
                     and self.config.enable_coevolution
                     and llm_quota > 0
-                    and (self.config.max_llm_calls - self.llm_calls) > 2
+                    and (self.config.max_llm_calls - self.llm_calls) > 0
                 ):
                     c2_action = "COEVOLVE_LLM_ACTIVE"
-                    co_slots = max(1, min(2, round(self.config.population_size * llm_quota)))
+                    co_slots = max(1, min(2, llm_slots, self.config.max_llm_candidate_evaluations - self._llm_candidate_evaluations))
                     ranked_targets = self._select_reflexion_targets(p1, population)
                     co_tasks = []
                     for slot_i in range(co_slots):
@@ -1403,27 +1684,33 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                             for child in pool.map(_safe_co, co_tasks):
                                 if child is not None:
                                     llm_candidates.append(child)
-                elif not can_call_llm and self.stagnation_counter >= self.config.stagnation_patience:
+                elif (
+                    not can_call_llm
+                    and self.stagnation_counter >= self.config.stagnation_patience
+                    and self._diversity_injections < self.config.max_diversity_injections
+                ):
                     c2_action = "EA_DIVERSITY_INJECTION"
+                    self._diversity_injections += 1
 
                 # Seed re-roll: LLM chooses semantics (operators); EA explores seed space.
-                rerolls: list[ProposedIndividual] = []
-                for ind in llm_candidates:
-                    real_idx = [i for i, g in enumerate(ind.genes) if g.operator != "noop"]
-                    if not real_idx or ind.custom_code:
-                        continue
-                    new_genes = list(ind.genes)
-                    for i in real_idx:
-                        new_genes[i] = Gene(ind.genes[i].operator, self.random.randrange(1, 2**31 - 1))
-                    rerolls.append(
-                        ProposedIndividual(
-                            genes=tuple(new_genes),
-                            thought=(ind.thought or "") + " [seed-reroll]",
-                            origin=ind.origin + "_reroll",
-                            custom_code=ind.custom_code,
+                if self.config.enable_seed_reroll:
+                    rerolls: list[ProposedIndividual] = []
+                    for ind in llm_candidates:
+                        real_idx = [i for i, g in enumerate(ind.genes) if g.operator != "noop"]
+                        if not real_idx or ind.custom_code:
+                            continue
+                        new_genes = list(ind.genes)
+                        for i in real_idx:
+                            new_genes[i] = Gene(ind.genes[i].operator, self.c2_random.randrange(1, 2**31 - 1))
+                        rerolls.append(
+                            ProposedIndividual(
+                                genes=tuple(new_genes),
+                                thought=(ind.thought or "") + " [seed-reroll]",
+                                origin=ind.origin + "_reroll",
+                                custom_code=ind.custom_code,
+                            )
                         )
-                    )
-                llm_candidates.extend(rerolls[:2])
+                    llm_candidates.extend(rerolls[:1])
 
                 c2_record = {
                     "generation": gen,
@@ -1434,6 +1721,10 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                     "llm_quota": llm_quota,
                     "p1_origins": p1_origins,
                     "llm_calls": self.llm_calls,
+                    "llm_non_improving": self._llm_non_improving,
+                    "non_ea_evaluations": self._non_ea_evaluations,
+                    "llm_candidate_evaluations": self._llm_candidate_evaluations,
+                    "probe_evaluations": self._probe_evaluations,
                     "synthesized_operator": synthesis_note,
                 }
                 self.c2_decisions.append(c2_record)
@@ -1441,16 +1732,37 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                 f_c2.flush()
 
                 # Generate Offspring (Q_t)
+                # EA-first allocation: protect the GA backbone, then spend
+                # remaining capacity on at most one LLM candidate and one probe.
                 offspring: list[ProposedIndividual] = []
-                if llm_candidates:
-                    offspring.extend(llm_candidates[: self.config.population_size])
-                elif c2_action == "EA_DIVERSITY_INJECTION":
-                    offspring.append(self._random_individual(origin="ea_diversity"))
+                llm_candidates = llm_candidates if llm_candidates and llm_slots else []
+                actual_llm_slots = min(len(llm_candidates), llm_slots)
+                non_ea_used_by_llm = actual_llm_slots
+                untried = [
+                    op for op in self.pool.operators
+                    if op != "noop" and op not in self._op_attempted
+                ]
+                probe_slots = min(
+                    self.config.max_probes_per_generation,
+                    max(0, self.config.max_probe_evaluations - self._probe_evaluations),
+                    max(0, non_ea_capacity - non_ea_used_by_llm),
+                    max(0, non_ea_remaining - non_ea_used_by_llm),
+                )
+                probe_ops: list[str] = [op for op in self._synthesized if op in untried]
+                while len(probe_ops) < min(probe_slots, len(untried)):
+                    remaining = [op for op in untried if op not in probe_ops]
+                    if not remaining:
+                        break
+                    probe_ops.append(self.c2_random.choice(remaining))
+                probe_ops = probe_ops[:probe_slots]
+                ea_target = min(
+                    self.config.population_size,
+                    max(effective_min_ea, self.config.population_size - actual_llm_slots - len(probe_ops)),
+                )
 
-                while len(offspring) < self.config.population_size:
-                    parent1 = self._tournament(population)
-                    parent2 = self._tournament(population)
+                def _ea_children(parent1: ProposedIndividual, parent2: ProposedIndividual) -> list[ProposedIndividual]:
                     child1, child2 = self._crossover(parent1, parent2)
+                    children: list[ProposedIndividual] = []
                     for child in (self._mutate(child1), self._mutate(child2)):
                         if child.custom_code and any(g.operator != "noop" for g in child.genes):
                             child.origin = "hybrid_ea_llm"
@@ -1458,32 +1770,44 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                             child.origin = parent1.origin if parent1.custom_code else "llm_inherited"
                         else:
                             child.origin = "ea"
-                        offspring.append(child)
-                        if len(offspring) == self.config.population_size:
-                            break
+                        children.append(child)
+                    return children
 
-                # C2 exploration probe: sample never-tried operators so Operator Stats stay informative
-                untried = [op for op in self.pool.operators if op != "noop" and op not in self._op_best]
-                for _ in range(min(2, len(untried))):
-                    if self.evaluations >= self.config.max_evaluations:
-                        break
-                    probe_op = self.random.choice(untried)
-                    probe_genes = (Gene(probe_op, self.random.randrange(1, 2**31 - 1)),) + (Gene("noop", 0),) * (
+                if c2_action == "EA_DIVERSITY_INJECTION" and len(offspring) < ea_target:
+                    offspring.append(self._random_individual(origin="ea_diversity"))
+                while len(offspring) < ea_target:
+                    parent1 = self._tournament(population)
+                    parent2 = self._tournament(population)
+                    for child in _ea_children(parent1, parent2):
+                        offspring.append(child)
+                        if len(offspring) >= ea_target:
+                            break
+                if actual_llm_slots:
+                    offspring.extend(llm_candidates[:actual_llm_slots])
+                for probe_op in probe_ops:
+                    probe_genes = (Gene(probe_op, self.c2_random.randrange(1, 2**31 - 1)),) + (Gene("noop", 0),) * (
                         self.config.chromosome_length - 1
                     )
-                    offspring.append(
-                        ProposedIndividual(
-                            genes=probe_genes,
-                            thought=f"C2 probe: untried operator {probe_op}",
-                            origin="c2_probe",
-                        )
-                    )
-                    untried.remove(probe_op)
+                    offspring.append(ProposedIndividual(
+                        genes=probe_genes,
+                        thought=f"C2 probe: untried operator {probe_op}",
+                        origin="c2_probe",
+                    ))
+                while len(offspring) < self.config.population_size:
+                    parent1 = self._tournament(population)
+                    parent2 = self._tournament(population)
+                    for child in _ea_children(parent1, parent2):
+                        offspring.append(child)
+                        if len(offspring) >= self.config.population_size:
+                            break
 
                 # Evaluate Offspring
                 gen_dir = output / "candidates" / f"generation-{gen:03d}"
                 gen_dir.mkdir(parents=True, exist_ok=True)
+                evaluated_offspring: list[ProposedIndividual] = []
                 for idx, ind in enumerate(offspring):
+                    if not self._origin_budget_available(ind.origin):
+                        continue
                     cand = gen_dir / f"candidate-{idx:03d}.c"
                     try:
                         self._evaluate_individual(ind, source, cand)
@@ -1493,6 +1817,13 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                         ind.objectives = (0.0, 0.0)
                         ind.fitness = 0.0
                         ind.evaluation = {"build": "BUILD_FAIL", "error": str(err)}
+                    if ind.origin == "c2_probe":
+                        probe_op = next((g.operator for g in ind.genes if g.operator != "noop"), None)
+                        if probe_op:
+                            self._op_attempted.add(probe_op)
+                        self._probes_scheduled += 1
+                        self._probes_completed += 1
+                    evaluated_offspring.append(ind)
                     rec = {
                         "generation": gen,
                         "candidate": idx,
@@ -1507,26 +1838,59 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
                     f_eval.flush()
 
                 # NSGA-II Environmental Selection: R_t = P_t + Q_t -> P_{t+1}
-                combined = population + offspring
-                population = environmental_selection(combined, self.config.population_size)
+                combined = population + evaluated_offspring
+                population = self._select_population(combined)
 
                 fronts = fast_non_dominated_sort(population)
                 p1 = fronts[0] if fronts else []
                 self._last_pareto = p1
                 assign_crowding_distance(p1)
                 best_ind = max(population, key=lambda item: item.fitness)
+                if best_ind.fitness > best_seen.fitness or (
+                    best_ind.fitness == best_seen.fitness and best_ind.objectives[1] > best_seen.objectives[1]
+                ):
+                    best_seen = best_ind
+
+                new_hv = calculate_2d_hypervolume(p1)
+                last_hv_improvement = new_hv - self.last_hypervolume
+                last_fitness_improvement = best_ind.fitness - previous_best_fitness
+                if self.config.selection_mode == "fitness_primary":
+                    stagnant = last_fitness_improvement <= 0
+                else:
+                    stagnant = last_hv_improvement < 0.005
+                if stagnant:
+                    self.stagnation_counter += 1
+                else:
+                    self.stagnation_counter = 0
+                self.last_hypervolume = new_hv
+                if self.stagnation_counter >= self.config.stagnation_patience:
+                    converged = True
+
+                direct_llm = [
+                    item for item in evaluated_offspring
+                    if item.origin.startswith("llm_") or item.origin.startswith("c2_fallback")
+                ]
+                if direct_llm:
+                    if max(item.fitness for item in direct_llm) > previous_best_fitness:
+                        self._llm_non_improving = 0
+                    else:
+                        self._llm_non_improving += 1
 
                 history.append({
                     "generation": gen,
                     "best_fitness": best_ind.fitness,
-                    "hypervolume": calculate_2d_hypervolume(p1),
+                    "fitness_improvement": last_fitness_improvement,
+                    "hypervolume": new_hv,
+                    "hypervolume_improvement": last_hv_improvement,
                     "pareto_count": len(p1),
                     "evaluations": self.evaluations,
                     "llm_calls": self.llm_calls,
+                    "llm_non_improving": self._llm_non_improving,
+                    "non_ea_evaluations": self._non_ea_evaluations,
                 })
 
         # Save Best and Pareto Front
-        best_overall = max(population, key=lambda ind: (ind.fitness, ind.objectives[1]))
+        best_overall = best_seen
         if best_overall.source and Path(best_overall.source).is_file():
             shutil.copyfile(best_overall.source, output / "best.c")
         else:
@@ -1564,6 +1928,12 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
             for ind in p1
         ]
 
+        if self.evaluations >= self.config.max_evaluations:
+            stop_reason = "evaluation_budget_reached"
+        elif self.config.run_until_budget and gen >= max_generations:
+            stop_reason = "max_generations_reached"
+        else:
+            stop_reason = "generation_limit"
         result = {
             "input": str(source),
             "best_source": str(output / "best.c"),
@@ -1573,7 +1943,32 @@ Return ONLY Option B as a valid JSON object: {{"thought": "...", "genes": [{{"op
             "best_origin": best_overall.origin,
             "pareto_front": pareto_front_export,
             "evaluations": self.evaluations,
+            "completed_evaluations": self.evaluations,
+            "evaluation_budget": self.config.max_evaluations,
+            "budget_met": self.evaluations >= self.config.max_evaluations,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "run_until_budget": self.config.run_until_budget,
+                "stagnation_only_triggers": True,
+                "target": self.config.target,
+            },
+            "target_success_count": self.target_success_count,
+            "converged": converged,
+            "cached_evaluations": self.cache_hits,
             "llm_calls": self.llm_calls,
+            "llm_events": self._llm_events,
+            "origin_records": self._origin_records,
+            "origin_evaluations": self._origin_evaluations,
+            "probe_evaluations": self._probe_evaluations,
+            "probe_evaluations_recorded": self._probes_completed,
+            "probe_evaluations_scheduled": self._probes_scheduled,
+            "non_ea_evaluations": self._non_ea_evaluations,
+            "llm_candidate_evaluations": self._llm_candidate_evaluations,
+            "llm_non_improving": self._llm_non_improving,
+            "diversity_injections": self._diversity_injections,
+            "attempted_operators": sorted(self._op_attempted),
+            "synthesized_operators": list(self._synthesized),
+            "protocol_version": PROTOCOL_VERSION,
             "history": history,
             "c2_decisions": self.c2_decisions,
             "config": asdict(self.config),

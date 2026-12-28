@@ -65,6 +65,35 @@ class MultiAgentTests(unittest.TestCase):
             self.assertEqual(len(model.calls), 0)
             self.assertTrue((output / "best.c").is_file())
 
+    def test_no_stop_on_success_runs_full_attempt_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+            output = root / "output"
+            model = QueueModel([
+                "Plan 1",
+                "```c\nint main(void) { return 1; }\n```",
+                "VERDICT: APPROVED\nCRITIQUE: ok",
+                "Plan 2",
+                "```c\nint main(void) { return 2; }\n```",
+                "VERDICT: APPROVED\nCRITIQUE: ok",
+            ])
+            runner = MultiAgentRunner(
+                model,
+                lambda _p: (0.8, feedback(False)),
+                detector_success("ember"),
+                MultiAgentConfig(max_attempts=2, reviewer_refinement=False, stop_on_success=False),
+            )
+            result = runner.run(source, output)
+            self.assertTrue(result["success"])
+            self.assertEqual(result["attempt_count"], 2)
+            self.assertEqual(result["completed_evaluations"], 3)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertEqual(result["target_success_count"], 3)
+            self.assertEqual(result["llm_calls"], 6)
+
     def test_multi_agent_three_role_success(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

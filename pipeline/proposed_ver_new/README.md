@@ -1,43 +1,49 @@
-# Proposed Model: C2 Adaptive Coordinator + NSGA-II + LLM Reflexion
+# Proposed `ver_new` — Experimental Intermediate (V-R Repair + V-O Synthesis)
 
-This module implements the proposed model (Baseline 9) for thesis research.
+Experimental snapshot between V1 (`pipeline/proposed`) and V3
+(`pipeline/proposed_ver3`). It extends V1 with two LLM co-evolution paths for
+error recovery and operator expansion:
 
-## Architecture
+- **V-R failure repair:** failed candidates (build/C1/detector errors) are
+  eligible for LLM repair (`enable_repair`, `max_repairs_per_candidate=2`,
+  `max_repairs_per_run=3`; repaired children have origin `llm_repair`).
+- **V-O operator synthesis:** on deep stagnation the LLM can synthesize a new
+  source-level operator specification from a template, materialized as a
+  `SourceOperator` (`enable_operator_synthesis`, `max_synthesized_ops=2`,
+  `synthesis_stagnation_depth=2`).
 
-The framework reconciles multi-objective evolutionary optimization with targeted LLM reasoning:
+It keeps the V1 core: NSGA-II (evasion + compactness objectives), C2
+coordinator (hypervolume stagnation / failure triggers, LLM call/token
+budgets), LLM Reflexion operator recipes and full-C semantic proposals,
+semantic crossover/mutation, seed reroll, and untried-operator probes.
 
-1. **NSGA-II Multi-Objective Engine:**
-   - Simultaneously optimizes two conflicting objectives:
-     - **Objective 1 (Evasion Fitness):** Maximize detector clean score ($f_1 \in [0, 1]$).
-     - **Objective 2 (Compactness / Anti-Bloat):** Maximize size efficiency ratio $\min(1.0, \frac{\text{size}(original)}{\text{size}(candidate)}) \in (0, 1]$.
-   - Maintains an explicit Pareto Front using Fast Non-dominated Sorting and Crowding Distance assignment.
+This directory has no dedicated test module or official benchmark result; it
+was superseded by `pipeline/proposed_ver3/`, which reorganizes the same ideas
+with additional budget/provenance guards. Use it only for historical or
+ablation comparisons.
 
-2. **C2 Adaptive Cost-Aware Coordinator:**
-   - Monitors generation dynamics:
-     - **Stagnation Trigger:** Detects when the 2D Hypervolume does not improve for $K$ consecutive generations ($\Delta HV < 0.005$).
-     - **Failure Rate Trigger:** Detects when $\ge 50\%$ of candidates fail compilation or runtime verification.
-     - **Budget Gate:** Strictly caps LLM calls to `max_llm_calls` to guarantee resource efficiency.
-   - When stagnation/failure is detected and budget remains, C2 triggers the **LLM Reflexion Agent** to synthesize an innovative operator recipe that breaks out of local optima.
-   - Otherwise, the system operates purely via NSGA-II (zero token expenditure).
+## Defaults (`ProposedConfig`)
+
+Same defaults as V1 (`population_size=8`, `generations=5`,
+`chromosome_length=4`, `stagnation_patience=2`, `max_llm_calls=6`,
+`max_evaluations=48`, `semantic_crossover_rate=0.25`, `target=ember`) plus:
+
+| Field | Default |
+|---|---:|
+| `enable_repair` / `max_repairs_per_candidate` / `max_repairs_per_run` | true / 2 / 3 |
+| `enable_operator_synthesis` / `max_synthesized_ops` | true / 2 |
+| `synthesis_stagnation_depth` | 2 |
 
 ## Usage
 
 ```bash
-# Doctor check
-python3 -m pipeline.proposed doctor \
-  --pool pipeline/ga_only/operator_pool.example.json \
-  --model 'cf/@cf/qwen/qwen2.5-coder-32b-instruct'
-
-# Run proposed model
-python3 -m pipeline.proposed run dataset/advanced/sources/baseline/local_exec_xor.c \
-  --pool pipeline/ga_only/operator_pool.example.json \
-  --output proposed-output/local-exec-r01 \
-  --population-size 8 \
-  --generations 5 \
-  --stagnation-patience 2 \
-  --max-llm-calls 4 \
-  --score-command '~/Documents/venv/bin/python3 -m pipeline.ga_only.static_score {source} --engines clamav,ember' \
-  --seed 42
+python3 -m pipeline.proposed_ver_new run <sample.c> \
+  --pool vast --output <out-dir> \
+  --population-size 5 --generations 4 --chromosome-length 3 --max-evaluations 20 \
+  --stagnation-patience 1 --max-llm-calls 6 --target ember --run-until-budget --seed 42 \
+  --score-command '~/Documents/venv/bin/python3 pipeline/ga_only/full_score_client.py {source}' \
+  --model fpt/DeepSeek-V4.1-Flash-1214 --base-url http://localhost:20128/v1
 ```
 
-Outputs include `candidates/`, `evaluations.jsonl`, `c2_decisions.jsonl`, `best.c`, and `result.json` (containing full Pareto Front and hypervolume history).
+`--no-llm` disables every LLM path; `--disable-repair` and
+`--disable-operator-synthesis` disable the two additions above.

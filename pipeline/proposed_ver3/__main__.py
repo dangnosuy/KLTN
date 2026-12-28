@@ -39,7 +39,28 @@ def main(argv=None):
     run.add_argument("--model", default=DEFAULT_MODEL)
     run.add_argument("--base-url", default=DEFAULT_BASE_URL)
     run.add_argument("--seed", type=int, default=0)
+    run.add_argument("--target", choices=("clamav", "ember"), default="ember")
+    run.add_argument("--run-until-budget", action="store_true")
     run.add_argument("--no-llm", action="store_true", help="Run pure NSGA-II without LLM Reflexion")
+    run.add_argument("--min-ea-offspring", type=int, default=3)
+    run.add_argument("--llm-candidate-slots", type=int, default=1)
+    run.add_argument("--max-probes-per-generation", type=int, default=1)
+    run.add_argument("--max-probe-evaluations", type=int, default=2)
+    run.add_argument("--max-initial-llm-seeds", type=int, default=0)
+    run.add_argument("--min-generations-before-llm", type=int, default=2)
+    run.add_argument("--selection-mode", choices=("fitness_primary", "nsga2"), default="fitness_primary")
+    run.add_argument("--enable-seed-reroll", action="store_true")
+    run.add_argument("--allow-duplicate-population", action="store_true")
+    run.add_argument("--elite-max-copies", type=int, default=2)
+    run.add_argument("--max-non-ea-evaluations", type=int, default=5)
+    run.add_argument("--max-llm-candidate-evaluations", type=int, default=2)
+    run.add_argument("--llm-max-non-improving", type=int, default=2)
+    run.add_argument("--llm-on-stagnation-only", action=argparse.BooleanOptionalAction, default=True)
+    run.add_argument("--allow-full-code-rewrites", action="store_true")
+    run.add_argument("--max-infra-retries", type=int, default=0)
+    run.add_argument("--disable-operator-synthesis", action="store_true")
+    run.add_argument("--disable-operator-refine", action="store_true")
+    run.add_argument("--disable-repair", action="store_true")
 
     args = parser.parse_args(argv)
 
@@ -73,7 +94,28 @@ def main(argv=None):
             max_llm_calls=0 if args.no_llm else args.max_llm_calls,
             max_llm_tokens=0 if args.no_llm else args.max_llm_tokens,
             max_evaluations=args.max_evaluations,
+            min_ea_offspring=args.min_ea_offspring,
+            llm_candidate_slots=args.llm_candidate_slots,
+            max_probes_per_generation=args.max_probes_per_generation,
+            max_probe_evaluations=args.max_probe_evaluations,
+            max_initial_llm_seeds=args.max_initial_llm_seeds,
+            min_generations_before_llm=args.min_generations_before_llm,
+            selection_mode=args.selection_mode,
+            enable_seed_reroll=args.enable_seed_reroll,
+            deduplicate_population=not args.allow_duplicate_population,
+            elite_max_copies=args.elite_max_copies,
+            max_non_ea_evaluations=args.max_non_ea_evaluations,
+            max_llm_candidate_evaluations=args.max_llm_candidate_evaluations,
+            llm_max_non_improving=args.llm_max_non_improving,
+            llm_on_stagnation_only=args.llm_on_stagnation_only,
+            prefer_gene_recipes=not args.allow_full_code_rewrites,
+            max_infra_retries=args.max_infra_retries,
+            enable_operator_synthesis=not args.disable_operator_synthesis,
+            enable_operator_refine=not args.disable_operator_refine,
+            enable_repair=not args.disable_repair,
             seed=args.seed,
+            target=args.target,
+            run_until_budget=args.run_until_budget,
         )
 
         generate_fn = client.generate if client and not args.no_llm else None

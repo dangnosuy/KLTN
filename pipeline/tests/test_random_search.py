@@ -83,6 +83,28 @@ class RandomSearchTests(unittest.TestCase):
             self.assertEqual(result["evaluations"], 2)
             self.assertEqual(call_count, 2)
 
+    def test_no_stop_on_success_runs_to_budget_with_target_count(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }", encoding="utf-8")
+            output = root / "output"
+
+            runner = RandomSearchRunner(
+                FakePool(),
+                lambda _path: (0.9, completed(True)),
+                lambda details: not details["detectors"]["ember"]["detected"],
+                "ember",
+                RandomSearchConfig(query_budget=4, min_actions=1, max_actions=2, seed=42, stop_on_success=False),
+            )
+            result = runner.run(source, output)
+            self.assertTrue(result["success"])
+            self.assertEqual(result["evaluations"], 4)
+            self.assertEqual(result["completed_evaluations"], 4)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertEqual(result["target_success_count"], 4)
+
     def test_reproducible_with_seed(self):
         config1 = RandomSearchConfig(query_budget=5, seed=12345)
         config2 = RandomSearchConfig(query_budget=5, seed=12345)

@@ -37,6 +37,7 @@ def main(argv=None):
     run.add_argument("--seed", type=int, default=0)
     run.add_argument("--replay-capacity", type=int, default=64)
     run.add_argument("--replay-batch-size", type=int, default=4)
+    run.add_argument("--no-stop-on-success", action="store_true")
     args = parser.parse_args(argv)
     try:
         pool = TigressPool.load(args.pool)
@@ -53,6 +54,7 @@ def main(argv=None):
             replay_capacity=args.replay_capacity,
             replay_batch_size=args.replay_batch_size,
             surrogate_engine=args.target if args.target == "ember" else "ember",
+            stop_on_success=not args.no_stop_on_success,
         )
         runner = XPriMESRunner(
             pool, command_evaluator(args.score_command), detector_success(args.target), args.target, config

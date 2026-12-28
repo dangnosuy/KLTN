@@ -31,6 +31,8 @@ def main(argv=None):
     run.add_argument("--max-evaluations", type=int, default=48)
     run.add_argument("--llm-fraction", type=float, default=0.25)
     run.add_argument("--seed", type=int, default=0)
+    run.add_argument("--target", choices=("clamav", "ember"), default="ember")
+    run.add_argument("--run-until-budget", action="store_true")
     run.add_argument("--model", default=DEFAULT_MODEL)
     run.add_argument("--base-url", default=DEFAULT_BASE_URL)
     args = parser.parse_args(argv)
@@ -52,12 +54,18 @@ def main(argv=None):
             tournament_size=min(3, args.population_size),
             max_evaluations=args.max_evaluations,
             seed=args.seed,
+            target=args.target,
+            run_until_budget=args.run_until_budget,
         )
         runner = FixedHybridRunner(
             pool,
             command_evaluator(args.score_command),
             client.generate,
-            FixedHybridConfig(ga=ga, llm_fraction=args.llm_fraction),
+            FixedHybridConfig(
+                ga=ga,
+                llm_fraction=args.llm_fraction,
+                run_until_budget=args.run_until_budget,
+            ),
         )
         result = runner.run(args.source, args.output)
         print(json.dumps(result, indent=2, ensure_ascii=False), flush=True)

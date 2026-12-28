@@ -8,6 +8,17 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable
 
+from pipeline.evaluation_protocol import PROTOCOL_VERSION
+
+
+def numeric_fitness(value, feedback):
+    """Return a finite float; failed builds count as 0.0, not as successful evasion."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        if isinstance(feedback, dict) and feedback.get("build") != "PASSED":
+            return 0.0
+        raise ValueError("Evaluator fitness must be a finite number")
+    return float(value)
+
 
 ACTOR_SYSTEM = """You are an expert C systems programming compiler and code normalization assistant in an academic software analysis benchmark.
 Your task is to refactor and restructure Windows C code for binary normalization and anti-bloat research while strictly preserving its original runtime behavior.
@@ -39,6 +50,7 @@ Return only the analysis and specific tactical refactoring recommendations, not 
 class ReflexionConfig:
     max_attempts: int = 5
     target: str = "ember"
+    stop_on_success: bool = True
 
     def __post_init__(self):
         if isinstance(self.max_attempts, bool) or not isinstance(self.max_attempts, int) or self.max_attempts <= 0:
@@ -60,6 +72,16 @@ def extract_c_code(response: str) -> str:
     if not code:
         raise ValueError("Actor returned an empty C program")
     return code + "\n"
+
+
+def generate_with_retry(generate, system: str, user: str, temperature: float, retries: int = 2) -> str:
+    last = None
+    for _ in range(max(1, retries)):
+        try:
+            return generate(system, user, temperature)
+        except Exception as error:  # noqa: BLE001 - retry transient LLM stalls
+            last = error
+    raise last
 
 
 class ReflexionRunner:
@@ -167,10 +189,9 @@ class ReflexionRunner:
         original = source.read_text(encoding="utf-8")
         local_headers = self._local_header_context(source)
         baseline_fitness, baseline_feedback = self.evaluator(source)
-        if isinstance(baseline_fitness, bool) or not isinstance(baseline_fitness, (int, float)) or not math.isfinite(baseline_fitness):
-            raise ValueError("Baseline evaluator fitness must be a finite number")
         if not isinstance(baseline_feedback, dict):
             raise ValueError("Baseline evaluator feedback must be an object")
+        baseline_fitness = numeric_fitness(baseline_fitness, baseline_feedback)
         previous = original
         previous_feedback: dict | None = None
         previous_fitness = float(baseline_fitness)
@@ -180,6 +201,9 @@ class ReflexionRunner:
         success = False
         attempts = []
         reflections = []
+        target_success_count = 0
+        llm_calls = 0
+        llm_failure = None
 
         attempts_path = output / "attempts.jsonl"
         reflections_path = output / "reflections.jsonl"
@@ -187,17 +211,26 @@ class ReflexionRunner:
             for number in range(1, self.config.max_attempts + 1):
                 prompt = self._initial_prompt(original, local_headers) if number == 1 else self._revision_prompt(original, previous, previous_feedback or {}, reflection or "", local_headers)
                 temperature = 0.4 if number == 1 else 0.5
-                candidate = extract_c_code(self.generate(ACTOR_SYSTEM, prompt, temperature))
+                try:
+                    response = generate_with_retry(self.generate, ACTOR_SYSTEM, prompt, temperature)
+                    llm_calls += 1
+                    candidate = extract_c_code(response)
+                except Exception as error:
+                    llm_calls += 1
+                    llm_failure = f"{type(error).__name__}: {str(error)[:300]}"
+                    break
                 candidate_path = attempts_dir / f"attempt-{number:03d}.c"
                 candidate_path.write_text(candidate, encoding="utf-8")
 
                 fitness, feedback = self.evaluator(candidate_path)
-                if isinstance(fitness, bool) or not isinstance(fitness, (int, float)) or not math.isfinite(fitness):
-                    raise ValueError("Evaluator fitness must be a finite number")
                 if not isinstance(feedback, dict):
                     raise ValueError("Evaluator feedback must be an object")
+                fitness = numeric_fitness(fitness, feedback)
 
-                success = bool(self.is_success(feedback))
+                attempt_success = bool(self.is_success(feedback))
+                success = success or attempt_success
+                if attempt_success:
+                    target_success_count += 1
                 comparison = {
                     "baseline_fitness": float(baseline_fitness),
                     "current_fitness": float(fitness),
@@ -210,22 +243,28 @@ class ReflexionRunner:
                     "attempt": number,
                     "source": str(candidate_path),
                     "fitness": float(fitness),
-                    "success": success,
+                    "success": attempt_success,
                     "feedback": grounded_feedback,
                 }
                 attempts.append(record)
                 attempt_log.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
                 attempt_log.flush()
 
-                if success or fitness > best_fitness:
+                if attempt_success or fitness > best_fitness:
                     best_fitness = float(fitness)
                     best_source = candidate_path
-                if success or number == self.config.max_attempts:
+                if (attempt_success and self.config.stop_on_success) or number == self.config.max_attempts:
                     break
 
-                reflection = self.generate(REFLECTION_SYSTEM, self._reflection_prompt(candidate, grounded_feedback), 0.0).strip()
+                try:
+                    reflection_response = generate_with_retry(self.generate, REFLECTION_SYSTEM, self._reflection_prompt(candidate, grounded_feedback), 0.0)
+                    llm_calls += 1
+                    reflection = reflection_response.strip()
+                except Exception:
+                    llm_calls += 1
+                    reflection = ""
                 if not reflection:
-                    raise ValueError("Self-Reflector returned an empty response")
+                    reflection = "Continue with a semantics-preserving variant; the previous reflector call was unavailable."
                 reflection_record = {"after_attempt": number, "reflection": reflection}
                 reflections.append(reflection_record)
                 reflection_log.write(json.dumps(reflection_record, ensure_ascii=False) + "\n")
@@ -235,8 +274,19 @@ class ReflexionRunner:
                 previous_fitness = float(fitness)
 
         if best_source is None:
-            raise RuntimeError("No candidate could be generated and evaluated")
+            best_source = output / "original.c"
+            best_fitness = float(baseline_fitness)
         shutil.copyfile(best_source, output / "best.c")
+        if llm_failure is not None:
+            stop_reason = "llm_failure"
+        elif success and self.config.stop_on_success:
+            stop_reason = "target_success"
+        elif len(attempts) >= self.config.max_attempts:
+            stop_reason = "evaluation_budget_reached"
+        else:
+            stop_reason = "attempt_limit"
+        completed_evaluations = len(attempts) + 1  # baseline + attempts
+        evaluation_budget = self.config.max_attempts + 1
         result = {
             "input": str(source),
             "success": success,
@@ -247,6 +297,20 @@ class ReflexionRunner:
             "baseline_feedback": baseline_feedback,
             "attempt_count": len(attempts),
             "reflection_count": len(reflections),
+            "evaluations": completed_evaluations,
+            "completed_evaluations": completed_evaluations,
+            "evaluation_budget": evaluation_budget,
+            "budget_met": len(attempts) >= self.config.max_attempts,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "stop_on_success": self.config.stop_on_success,
+                "max_attempts": self.config.max_attempts,
+                "count_baseline_in_budget": True,
+            },
+            "target_success_count": target_success_count,
+            "llm_calls": llm_calls,
+            "llm_failure": llm_failure,
+            "protocol_version": PROTOCOL_VERSION,
             "staged_headers": staged_headers,
             "attempts_file": str(attempts_path),
             "reflections_file": str(reflections_path),

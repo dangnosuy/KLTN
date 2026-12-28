@@ -29,6 +29,9 @@ class HeuristicTests(unittest.TestCase):
             self.assertEqual([step["operator"] for step in result["steps"]], ["first", "second"])
             self.assertTrue((root / "output" / "stages" / "stage-001-first.c").is_file())
             self.assertIn("second:2", (root / "output" / "final.c").read_text())
+            self.assertEqual(result["completed_evaluations"], 1)
+            self.assertEqual(result["stop_reason"], "single_pass_complete")
+            self.assertEqual(result["protocol_version"], "b20-strict-v1")
 
     def test_recipe_validation_and_unknown_operator(self):
         with tempfile.TemporaryDirectory() as temporary:

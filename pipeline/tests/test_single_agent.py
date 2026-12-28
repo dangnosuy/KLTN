@@ -64,6 +64,31 @@ class SingleAgentTests(unittest.TestCase):
             self.assertEqual(len((root / "output" / "attempts.jsonl").read_text().splitlines()), 2)
             self.assertEqual(len((root / "output" / "reflections.jsonl").read_text().splitlines()), 1)
 
+    def test_no_stop_on_success_runs_full_attempt_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input.c"
+            source.write_text("int main(void) { return 0; }\n", encoding="utf-8")
+            model = QueueModel([
+                "```c\nint main(void) { return 0; }\n```",
+                "Try a different structure.",
+                "```c\nint main(void) { return 0; }\n```",
+            ])
+            result = ReflexionRunner(
+                model,
+                lambda _candidate: (0.8, feedback(False)),
+                detector_success("ember"),
+                ReflexionConfig(max_attempts=2, stop_on_success=False),
+            ).run(source, root / "output")
+            self.assertTrue(result["success"])
+            self.assertEqual(result["attempt_count"], 2)
+            self.assertEqual(result["reflection_count"], 1)
+            self.assertEqual(result["completed_evaluations"], 3)
+            self.assertTrue(result["budget_met"])
+            self.assertEqual(result["stop_reason"], "evaluation_budget_reached")
+            self.assertEqual(result["target_success_count"], 2)
+            self.assertEqual(result["llm_calls"], 3)
+
     def test_last_failed_attempt_is_kept_without_unused_reflection(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

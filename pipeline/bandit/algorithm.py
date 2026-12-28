@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from pipeline.ga_only.operators import Gene, TigressPool
+from pipeline.evaluation_protocol import PROTOCOL_VERSION
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,7 @@ class BanditConfig:
     query_budget: int = 32
     max_actions: int = 6
     seed: int = 0
+    stop_on_success: bool = True
 
     def __post_init__(self):
         if any(isinstance(value, bool) or not isinstance(value, int) or value <= 0 for value in (self.query_budget, self.max_actions)):
@@ -45,6 +47,9 @@ class BanditRunner:
         self.random = random.Random(self.config.seed)
         self.arms = {name: Arm(name) for name in pool.operators}
         self.evaluations = 0
+        self.search_evaluations = 0
+        self.minimization_evaluations = 0
+        self.target_success_count = 0
 
     def _select(self) -> tuple[Arm, float]:
         draws = [(self.random.betavariate(arm.alpha, arm.beta), arm) for arm in self.arms.values()]
@@ -53,6 +58,10 @@ class BanditRunner:
 
     def _evaluate(self, original: Path, genes: list[Gene], candidate: Path, phase: str, selected: Arm | None, draw: float | None, ledger) -> tuple[float, dict, bool]:
         self.evaluations += 1
+        if phase == "minimize":
+            self.minimization_evaluations += 1
+        else:
+            self.search_evaluations += 1
         trace = self.pool.transform(original, tuple(genes), candidate)
         fitness, details = self.evaluator(candidate)
         if isinstance(fitness, bool) or not isinstance(fitness, (int, float)) or not math.isfinite(fitness):
@@ -60,8 +69,12 @@ class BanditRunner:
         if not isinstance(details, dict):
             raise ValueError("Evaluator details must be an object")
         success = bool(self.is_success(details))
+        if success:
+            self.target_success_count += 1
         record = {
             "evaluation": self.evaluations,
+            "evaluation_index": self.evaluations,
+            "counted": True,
             "phase": phase,
             "candidate": str(candidate),
             "selected_arm": selected.name if selected else None,
@@ -69,6 +82,7 @@ class BanditRunner:
             "genes": [asdict(gene) for gene in genes],
             "fitness": float(fitness),
             "success": success,
+            "target_success": success,
             "details": details,
             "trace": trace,
         }
@@ -113,6 +127,8 @@ class BanditRunner:
         best_source = None
         best_genes: list[Gene] = []
         successful_genes = None
+        minimized_done = False
+        stop_reason = None
         ledger_path = output / "evaluations.jsonl"
         with ledger_path.open("w", encoding="utf-8") as ledger:
             while self.evaluations < self.config.query_budget:
@@ -137,29 +153,48 @@ class BanditRunner:
                     best_source = candidate
                     best_genes = list(genes)
                 if success:
-                    successful_genes = self._minimize(source, genes, output, ledger)
-                    for gene in successful_genes:
-                        rewarded = self.arms[gene.operator]
-                        rewarded.alpha += 1
-                        rewarded.rewards += 1
-                    minimized = output / "minimized.c"
-                    self.pool.transform(source, tuple(successful_genes), minimized)
-                    break
-                arm.beta += 1
+                    if not minimized_done:
+                        successful_genes = self._minimize(source, genes, output, ledger)
+                        for gene in successful_genes:
+                            rewarded = self.arms[gene.operator]
+                            rewarded.alpha += 1
+                            rewarded.rewards += 1
+                        minimized = output / "minimized.c"
+                        self.pool.transform(source, tuple(successful_genes), minimized)
+                        minimized_done = True
+                    if self.config.stop_on_success:
+                        stop_reason = "target_success"
+                        break
+                else:
+                    arm.beta += 1
 
         if best_source is None:
             raise RuntimeError("No candidate could be transformed and evaluated")
+        if stop_reason is None:
+            stop_reason = "evaluation_budget_reached"
         shutil.copyfile(best_source, output / "best.c")
         result = {
             "input": str(source),
             "target": self.target,
-            "success": successful_genes is not None,
+            "success": self.target_success_count > 0,
             "best_source": str(output / "best.c"),
             "best_fitness": best_fitness,
             "best_genes": [asdict(gene) for gene in best_genes],
             "minimized_source": str(output / "minimized.c") if successful_genes is not None else None,
             "minimized_genes": [asdict(gene) for gene in successful_genes] if successful_genes is not None else None,
             "evaluations": self.evaluations,
+            "completed_evaluations": self.evaluations,
+            "evaluation_budget": self.config.query_budget,
+            "budget_met": self.evaluations >= self.config.query_budget,
+            "stop_reason": stop_reason,
+            "stop_policy": {
+                "stop_on_success": self.config.stop_on_success,
+                "query_budget": self.config.query_budget,
+            },
+            "target_success_count": self.target_success_count,
+            "search_evaluations": self.search_evaluations,
+            "minimization_evaluations": self.minimization_evaluations,
+            "protocol_version": PROTOCOL_VERSION,
             "episodes": episode + 1,
             "arms": {name: asdict(arm) for name, arm in sorted(self.arms.items())},
             "config": asdict(self.config),
